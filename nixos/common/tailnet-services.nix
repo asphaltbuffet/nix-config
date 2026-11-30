@@ -175,7 +175,24 @@ in {
           assertion = lib.length (lib.filter (lib.hasPrefix "--network") containers.${app}.extraOptions) == 1;
           message = "tailnetServices.${key}: app ${app} sets its own --network; the module joins it to ${sidecar key}.";
         })
-        s.apps)
+        s.apps
+        ++ [
+          {
+            assertion = s.serve.https != null || s.serve.tcp != {};
+            message = "tailnetServices.${key}: serves nothing; set serve.https or serve.tcp.";
+          }
+          {
+            assertion = !(s.serve.https != null && s.serve.tcp ? "443");
+            message = "tailnetServices.${key}: serve.tcp.\"443\" collides with the HTTPS listener; set serve.https = null or use another port.";
+          }
+        ]
+        # Per service, not per host: each sidecar is its own node, so two
+        # services may forward the same tailnet port. lib.toInt throws on
+        # leading zeros, so match first; && short-circuits.
+        ++ map (p: {
+          assertion = builtins.match "[1-9][0-9]{0,4}" p != null && lib.toInt p <= 65535;
+          message = "tailnetServices.${key}: serve.tcp key \"${p}\" is not a port (1-65535).";
+        }) (lib.attrNames s.serve.tcp))
       cfg);
 
     host.tailnetSidecars = hostnames;
