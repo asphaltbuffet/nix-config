@@ -131,7 +131,8 @@ in {
         };
         serve = {
           https = mkOption {
-            type = types.nullOr types.port;
+            # Not types.port: it admits 0, which evaluates and fails only at runtime.
+            type = types.nullOr (types.ints.between 1 65535);
             description = "Loopback port the app listens on; Serve proxies tailnet :443 to it over HTTPS. null serves no HTTPS.";
           };
           tcp = mkOption {
@@ -141,10 +142,10 @@ in {
                   # No colons: "host:port" is rendered unbracketed, so an IPv6
                   # literal would be ambiguous. Use 127.0.0.1 or a container name.
                   type = types.strMatching "[^:]+";
-                  description = "Target host: 127.0.0.1 for an app in the sidecar's namespace, or a container name on a shared network.";
+                  description = "Target host: 127.0.0.1 for an app in the sidecar's namespace, or the name of a container sharing one of `networks` (Docker DNS resolves names only there).";
                 };
                 port = mkOption {
-                  type = types.port;
+                  type = types.ints.between 1 65535;
                   description = "Target port.";
                 };
               };
@@ -192,7 +193,17 @@ in {
         ++ map (p: {
           assertion = builtins.match "[1-9][0-9]{0,4}" p != null && lib.toInt p <= 65535;
           message = "tailnetServices.${key}: serve.tcp key \"${p}\" is not a port (1-65535).";
-        }) (lib.attrNames s.serve.tcp))
+        }) (lib.attrNames s.serve.tcp)
+        # A misspelt or unreachable host would otherwise surface only as a
+        # dial error in the sidecar's log when a player connects.
+        ++ lib.mapAttrsToList (p: t: {
+          assertion =
+            t.host
+            == "127.0.0.1"
+            || (containers ? ${t.host} && lib.intersectLists containers.${t.host}.networks s.networks != []);
+          message = "tailnetServices.${key}: serve.tcp.\"${p}\".host \"${t.host}\" must be 127.0.0.1 or a container sharing one of the sidecar's networks.";
+        })
+        s.serve.tcp)
       cfg);
 
     host.tailnetSidecars = hostnames;
