@@ -5,6 +5,8 @@
 # the sidecar container (<key>-ts), its state dir (/var/lib/<key>-ts), its
 # policy tag (tag:<key>) and its agenix secret (<key>-ts-env). Renaming the
 # device is `hostname`, which never moves the state dir.
+# What the sidecar serves is serve.https (HTTPS to a loopback port) and/or
+# serve.tcp (raw TCP forwards, ADR-0027).
 #
 # The module joins the named app containers to the sidecar's namespace; their
 # image, user, capabilities and limits stay in the service's own module, where
@@ -29,12 +31,19 @@
   hostnames = lib.mapAttrsToList (_: s: s.hostname) cfg;
 
   # ${TS_CERT_DOMAIN} is expanded by containerboot, not Nix, hence the escapes.
-  serveConfig = s:
-    pkgs.writeText "${s.hostname}-serve.json" (builtins.toJSON {
-      TCP."443".HTTPS = true;
-      Web."\${TS_CERT_DOMAIN}:443".Handlers."/".Proxy = "http://127.0.0.1:${toString s.port}";
-      AllowFunnel."\${TS_CERT_DOMAIN}:443" = false;
-    });
+  # With serve.https null there is no Web handler, so no TLS and no cert.
+  serveConfig = s: let
+    https = s.serve.https != null;
+  in
+    pkgs.writeText "${s.hostname}-serve.json" (builtins.toJSON ({
+        TCP =
+          lib.optionalAttrs https {"443".HTTPS = true;}
+          // lib.mapAttrs (_: t: {TCPForward = "${t.host}:${toString t.port}";}) s.serve.tcp;
+      }
+      // lib.optionalAttrs https {
+        Web."\${TS_CERT_DOMAIN}:443".Handlers."/".Proxy = "http://127.0.0.1:${toString s.serve.https}";
+        AllowFunnel."\${TS_CERT_DOMAIN}:443" = false;
+      }));
 
   sidecarContainer = key: s: let
     uid = toString s.uid;
@@ -120,10 +129,30 @@ in {
           default = [];
           description = "Extra Docker networks the sidecar (and so its apps) joins.";
         };
-        port = mkOption {
-          type = types.port;
-          default = 8080;
-          description = "Loopback port the app listens on; Serve proxies tailnet :443 to it.";
+        serve = {
+          https = mkOption {
+            type = types.nullOr types.port;
+            description = "Loopback port the app listens on; Serve proxies tailnet :443 to it over HTTPS. null serves no HTTPS.";
+          };
+          tcp = mkOption {
+            type = types.attrsOf (types.submodule {
+              options = {
+                host = mkOption {
+                  # No colons: "host:port" is rendered unbracketed, so an IPv6
+                  # literal would be ambiguous. Use 127.0.0.1 or a container name.
+                  type = types.strMatching "[^:]+";
+                  description = "Target host: 127.0.0.1 for an app in the sidecar's namespace, or a container name on a shared network.";
+                };
+                port = mkOption {
+                  type = types.port;
+                  description = "Target port.";
+                };
+              };
+            });
+            default = {};
+            example = lib.literalExpression ''{"25565" = { host = "minecraft"; port = 25565; };}'';
+            description = "Raw TCP forwards keyed by tailnet port (Serve TCPForward). No TLS: the app speaks its own protocol.";
+          };
         };
       };
     }));

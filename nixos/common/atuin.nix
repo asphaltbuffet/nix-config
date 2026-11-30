@@ -21,7 +21,7 @@ in {
     uid = 61004;
     authKeyFile = ../../secrets/atuin-ts-env.age;
     apps = ["atuin-server"];
-    port = 8888;
+    serve.https = 8888;
     # Egress for the control plane; atuin-db so the server, which shares the
     # sidecar's namespace, can reach atuin-postgres.
     networks = ["atuin-egress" "atuin-db"];

@@ -46,6 +46,7 @@ in {
     uid = 61001;
     authKeyFile = ../../secrets/micasa-ts-env.age;
     apps = ["micasa-relay"];
+    serve.https = 8080;
     # Egress for the control plane; micasa-db so the relay, which shares the
     # sidecar's namespace, can reach micasa-postgres.
     networks = ["micasa-egress" "micasa-db"];
