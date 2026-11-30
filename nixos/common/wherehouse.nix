@@ -17,6 +17,7 @@ in {
     uid = 61005;
     authKeyFile = ../../secrets/wherehouse-ts-env.age;
     apps = ["wherehouse"];
+    serve.https = 8080;
   };
 
   # The database lives on the data disk so the Data-disk backup covers it.

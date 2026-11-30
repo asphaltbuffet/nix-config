@@ -16,6 +16,7 @@ in {
     uid = 61002;
     authKeyFile = ../../secrets/stirling-env.age;
     apps = ["stirling-pdf"];
+    serve.https = 8080;
   };
 
   virtualisation.oci-containers.containers.stirling-pdf = {

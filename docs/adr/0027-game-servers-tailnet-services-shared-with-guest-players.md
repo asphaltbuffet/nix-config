@@ -1,0 +1,22 @@
+# Game servers: Tailnet services shared with guest players, no LinuxGSM
+
+bunyip hosts Game servers: Minecraft on Paper and Terraria on tModLoader. Each one is a Tailnet service under ADR-0020 and ADR-0024 (`tailnetServices.minecraft` and `tailnetServices.terraria`, each with its own tag, OAuth client and container baseline). Players are Tailnet members, plus Guest players whose tailnet has had the Game server's sidecar device shared into it. This ADR records the choices that differ from an HTTP Tailnet service.
+
+## Decisions
+
+- **No LinuxGSM and no panel.** LinuxGSM expects a Debian-like host and installs its own dependencies, so on NixOS it would run only inside its Docker image, as a second source of truth beside the flake. Everything it provided already has an equivalent here: images for installs, systemd and `onFailure` Alerts for monitoring, Renovate for image bumps, and the Data-disk backup for backups. Its console is replaced by a small `game` helper (`console`, `rcon`, `logs`) built with `writeShellApplication`. Panels (Pterodactyl, Pelican, Crafty, AMP) were rejected for the same reason: they hold mutable state the flake does not know about.
+- **Guest players get access through device sharing, not public exposure.** The policy grants `autogroup:member` and `autogroup:shared` → `tag:minecraft` on tcp:25565 and → `tag:terraria` on tcp:7777, and nothing else. These are the first grants in `policy.hujson` to people outside the tailnet. They are safe because a share covers one device: `autogroup:shared` reaches only the device that was shared, and shared devices cannot be re-shared. RCON is never served on the tailnet; it is reached only through `docker exec` on bunyip. The game tags get no outbound grants.
+- **`tailnetServices` serves raw TCP.** `port` becomes `serve.https` (null disables the HTTPS handler) and `serve.tcp` is added, mapping a tailnet port to a `host:port` target. The `serve.json` generated for the existing services stays identical.
+- **Minecraft is reached over a network, not through the sidecar's namespace.** The `itzg/minecraft-server` image's AUTOPAUSE freezes the JVM while no one is connected and resumes it when a connection arrives. It detects connections with knockd, which does not work on loopback. So the sidecar and `minecraft` share an `--internal` network, Serve forwards to `minecraft:25565`, and the container is given `CAP_NET_RAW`, as a baseline exception justified next to it. Terraria joins the sidecar's namespace as the other services do.
+- **A paused server keeps its RAM instead of being stopped.** Paper is CPU-bound on bunyip's i7-3770S, so a cold start would make a Guest player wait minutes. RAM is plentiful (about 20 GB free). lazymc, which fully stops the server and boots it when someone connects, was rejected for now and is the fallback if RAM becomes scarce.
+- **Paper with plugins, not content mods.** Clients stay vanilla, so nothing on the clients needs syncing and Guest players need only Tailscale and Minecraft. Paper and plugin versions are pinned in Nix (`VERSION`, `MODRINTH_PROJECTS` version ids) and bumped by hand, never by Renovate, because a version a client cannot join must never ship unplanned. tModLoader clients download the server's mods when they join, so Terraria needs no syncing either.
+- **Whitelist and ops are Managed; plugin configs are Seeded.** `server.properties`, `WHITELIST`/`OPS` and `ENFORCE_WHITELIST` come from Nix, so admitting a Guest player is a commit. Paper's yml files and `plugins/*/` live on `/srv/minecraft` and belong to the plugins.
+- **World backups are consistent.** The Data-disk backup's prepare hook runs `save-off` and `save-all flush` over RCON, and its cleanup hook runs `save-on`. Both do nothing when the server is down, so the backup does not fail.
+
+## Consequences
+
+- A health check that connects to :25565 would wake a paused server. Liveness has to come from the process, not from the port.
+- Docker's default 10 s stop timeout is too short for Paper to save. The stop timeout is raised so that a UPS shutdown saves the world, and a paused JVM must be resumed before SIGTERM reaches it.
+- Admitting a Guest player takes two steps: share the device in the admin console, then add a whitelist entry and deploy.
+- Terraria has no whitelist; the share is its only access control.
+- Content mods would mean Fabric plus packwiz (the server reads `PACKWIZ_URL`, and Prism runs `packwiz-installer` before launch). Paper cannot load mods, so that would replace the server, not add to it.

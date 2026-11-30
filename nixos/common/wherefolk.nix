@@ -17,6 +17,7 @@ in {
     uid = 61003;
     authKeyFile = ../../secrets/wherefolk-ts-env.age;
     apps = ["wherefolk"];
+    serve.https = 8080;
   };
 
   age.secrets.wherefolk-app-env = {
@@ -36,7 +37,7 @@ in {
   virtualisation.oci-containers.containers.wherefolk = {
     image = "ghcr.io/asphaltbuffet/wherefolk:0.3.0@sha256:0665b2ca1e107bc1e739f76938f1e93248fbf3a9115831e0dc62f789d5182a92";
     environmentFiles = [config.age.secrets.wherefolk-app-env.path];
-    # Fixed: the module's serve.json proxies to this port (tailnetServices.port).
+    # Fixed: the module's serve.json proxies to this port (tailnetServices.wherefolk.serve.https).
     environment.WHEREFOLK_PORT = "8080";
     volumes = ["/srv/wherefolk:/var/lib/wherefolk"];
     # Full baseline: the image already runs as nonroot (65532) and writes only

@@ -5,6 +5,8 @@
 # the sidecar container (<key>-ts), its state dir (/var/lib/<key>-ts), its
 # policy tag (tag:<key>) and its agenix secret (<key>-ts-env). Renaming the
 # device is `hostname`, which never moves the state dir.
+# What the sidecar serves is serve.https (HTTPS to a loopback port) and/or
+# serve.tcp (raw TCP forwards, ADR-0027).
 #
 # The module joins the named app containers to the sidecar's namespace; their
 # image, user, capabilities and limits stay in the service's own module, where
@@ -29,12 +31,19 @@
   hostnames = lib.mapAttrsToList (_: s: s.hostname) cfg;
 
   # ${TS_CERT_DOMAIN} is expanded by containerboot, not Nix, hence the escapes.
-  serveConfig = s:
-    pkgs.writeText "${s.hostname}-serve.json" (builtins.toJSON {
-      TCP."443".HTTPS = true;
-      Web."\${TS_CERT_DOMAIN}:443".Handlers."/".Proxy = "http://127.0.0.1:${toString s.port}";
-      AllowFunnel."\${TS_CERT_DOMAIN}:443" = false;
-    });
+  # With serve.https null there is no Web handler, so no TLS and no cert.
+  serveConfig = s: let
+    https = s.serve.https != null;
+  in
+    pkgs.writeText "${s.hostname}-serve.json" (builtins.toJSON ({
+        TCP =
+          lib.optionalAttrs https {"443".HTTPS = true;}
+          // lib.mapAttrs (_: t: {TCPForward = "${t.host}:${toString t.port}";}) s.serve.tcp;
+      }
+      // lib.optionalAttrs https {
+        Web."\${TS_CERT_DOMAIN}:443".Handlers."/".Proxy = "http://127.0.0.1:${toString s.serve.https}";
+        AllowFunnel."\${TS_CERT_DOMAIN}:443" = false;
+      }));
 
   sidecarContainer = key: s: let
     uid = toString s.uid;
@@ -120,10 +129,31 @@ in {
           default = [];
           description = "Extra Docker networks the sidecar (and so its apps) joins.";
         };
-        port = mkOption {
-          type = types.port;
-          default = 8080;
-          description = "Loopback port the app listens on; Serve proxies tailnet :443 to it.";
+        serve = {
+          https = mkOption {
+            # Not types.port: it admits 0, which evaluates and fails only at runtime.
+            type = types.nullOr (types.ints.between 1 65535);
+            description = "Loopback port the app listens on; Serve proxies tailnet :443 to it over HTTPS. null serves no HTTPS.";
+          };
+          tcp = mkOption {
+            type = types.attrsOf (types.submodule {
+              options = {
+                host = mkOption {
+                  # No colons: "host:port" is rendered unbracketed, so an IPv6
+                  # literal would be ambiguous. Use 127.0.0.1 or a container name.
+                  type = types.strMatching "[^:]+";
+                  description = "Target host: 127.0.0.1 for an app in the sidecar's namespace, or the name of a container sharing one of `networks` (Docker DNS resolves names only there).";
+                };
+                port = mkOption {
+                  type = types.ints.between 1 65535;
+                  description = "Target port.";
+                };
+              };
+            });
+            default = {};
+            example = lib.literalExpression ''{"25565" = { host = "minecraft"; port = 25565; };}'';
+            description = "Raw TCP forwards keyed by tailnet port (Serve TCPForward). No TLS: the app speaks its own protocol.";
+          };
         };
       };
     }));
@@ -146,7 +176,34 @@ in {
           assertion = lib.length (lib.filter (lib.hasPrefix "--network") containers.${app}.extraOptions) == 1;
           message = "tailnetServices.${key}: app ${app} sets its own --network; the module joins it to ${sidecar key}.";
         })
-        s.apps)
+        s.apps
+        ++ [
+          {
+            assertion = s.serve.https != null || s.serve.tcp != {};
+            message = "tailnetServices.${key}: serves nothing; set serve.https or serve.tcp.";
+          }
+          {
+            assertion = !(s.serve.https != null && s.serve.tcp ? "443");
+            message = "tailnetServices.${key}: serve.tcp.\"443\" collides with the HTTPS listener; set serve.https = null or use another port.";
+          }
+        ]
+        # Per service, not per host: each sidecar is its own node, so two
+        # services may forward the same tailnet port. lib.toInt throws on
+        # leading zeros, so match first; && short-circuits.
+        ++ map (p: {
+          assertion = builtins.match "[1-9][0-9]{0,4}" p != null && lib.toInt p <= 65535;
+          message = "tailnetServices.${key}: serve.tcp key \"${p}\" is not a port (1-65535).";
+        }) (lib.attrNames s.serve.tcp)
+        # A misspelt or unreachable host would otherwise surface only as a
+        # dial error in the sidecar's log when a player connects.
+        ++ lib.mapAttrsToList (p: t: {
+          assertion =
+            t.host
+            == "127.0.0.1"
+            || (containers ? ${t.host} && lib.intersectLists containers.${t.host}.networks s.networks != []);
+          message = "tailnetServices.${key}: serve.tcp.\"${p}\".host \"${t.host}\" must be 127.0.0.1 or a container sharing one of the sidecar's networks.";
+        })
+        s.serve.tcp)
       cfg);
 
     host.tailnetSidecars = hostnames;
