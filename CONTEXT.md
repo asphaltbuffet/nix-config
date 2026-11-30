@@ -161,12 +161,20 @@ _Avoid_: output dir, bootstrap files
 ### Hosted services
 
 **Tailnet service**:
-An application running in a container on an **Always-on host** that is reachable only over the tailnet, never on the home LAN. It has its own tailnet identity (via a [[Tailnet sidecar]]) and its own policy tag, so access to it is granted independently of access to the host. wherefolk, Stirling-PDF, the micasa relay, the atuin sync server and wherehouse are the five.
+An application running in a container on an **Always-on host** that is reachable only over the tailnet, never on the home LAN. It has its own tailnet identity (via a [[Tailnet sidecar]]) and its own policy tag, so access to it is granted independently of access to the host. wherefolk, Stirling-PDF, the micasa relay, the atuin sync server, wherehouse and each **Game server** are examples.
 _Avoid_: homelab app, self-hosted app, docker service, "on the home network" (the home LAN is exactly where it is *not* reachable)
 
 **Tailnet sidecar**:
-A Tailscale node running beside a **Tailnet service**'s application, sharing its network, that gives the service its own tailnet identity and terminates TLS for it. Registered under a per-service policy tag, so a compromised service can reach nothing it was not explicitly granted. The sidecar, not the host, is what tailnet policy sees.
+A Tailscale node running beside a **Tailnet service**'s application, sharing its network, that gives the service its own tailnet identity and is the only way traffic reaches it: it terminates TLS for web services and forwards raw TCP for others (such as **Game servers**). Registered under a per-service policy tag, so a compromised service can reach nothing it was not explicitly granted. The sidecar, not the host, is what tailnet policy sees.
 _Avoid_: proxy, tunnel, VPN container
+
+**Game server**:
+A **Tailnet service** that hosts a multiplayer game (Minecraft on Paper with plugins, Terraria on tModLoader) for players to join with a game client, rather than an app used in a browser. Each game is its own Game server with its own tag, so sharing one game shares nothing else. It is managed only through the flake and a console helper, never through a web panel or a game-server manager.
+_Avoid_: LinuxGSM server, panel, "the server" (ambiguous with the **Host**)
+
+**Guest player**:
+Someone outside the tailnet who plays on a **Game server** because that server's sidecar device was shared into their own tailnet. They can reach that one device and nothing else. A **Tailnet member** who plays is not a Guest player.
+_Avoid_: friend, guest user, shared user
 
 **Tailnet member**:
 A user account in the tailnet, as opposed to a device shared in from another tailnet. "Any member" access means every such account, and no one outside the tailnet.
