@@ -1,4 +1,9 @@
 let
+  # ── PQ (ML-KEM-768 + X25519) recipients, ADR-0028 ─────────────────────
+  pq = path: builtins.replaceStrings ["\n"] [""] (builtins.readFile path);
+  adminPq = pq ./admin-pq.pub;
+  bunyipPq = pq ../nixos/hosts/bunyip/age-pq.pub;
+
   # ── Host SSH public keys (system secrets) ─────────────────────────────
   wendigo = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDyrkGOX0lDcdIO5ehmjTzRhW9UEJwXRnFYAYbsFHz76";
   kushtaka = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKfVXEd5gyLbgYnmmi9yrGL8zQcU2v8iXioIlSsCzZ57";
@@ -57,7 +62,8 @@ in {
 
   # NUT upsd password for upsmon / self-test / beeper (bunyip-only, nothing
   # else is a NUT client). Regenerable: no 1Password copy.
-  "nut-upsmon.age".publicKeys = [grue bunyip];
+  # PQ pilot (ADR-0028).
+  "nut-upsmon.age".publicKeys = [adminPq bunyipPq];
 
   # ── User secrets: grue ──────────────────────────────────────────────────
   # Decrypted by home-manager as grue, which cannot read root-only host keys
