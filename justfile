@@ -230,15 +230,15 @@ ssh-add-host hostname pubkey:
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Re-encrypt all secrets after adding a new recipient to agenix-rules.nix.
-# Runs as root (for host key access) while preserving the 1Password SSH agent socket.
+# Decrypts with the given identities (default: grue's key, a recipient of every file).
 [group('secrets')]
-rekey:
-    cd {{ flake }}/secrets && sudo SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$HOME/.1password/agent.sock}" agenix --rekey -i /etc/ssh/ssh_host_ed25519_key
+rekey *identities="-i ~/.ssh/id_ed25519":
+    cd {{ flake }}/secrets && RULES=./agenix-rules.nix agenix -r {{ identities }}
 
-# Re-encrypt all secrets after adding new keys
+# Audit .age headers against agenix-rules.nix (never decrypts). --pq-only fails on classical stanzas.
 [group('secrets')]
-secret-rekey:
-    cd {{ flake }}/secrets && sudo agenix -r /etc/ssh/ssh_host_ed25519_key
+secret-audit *args:
+    nix shell "nixpkgs#jq" -c bash {{ flake }}/scripts/secret-audit.sh {{ args }}
 
 # List all available secrets
 [group('secrets')]

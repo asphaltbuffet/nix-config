@@ -5,7 +5,6 @@ let
   snallygaster = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe7wihS5yWkQCZhkJI2YNFj+p6M1wLos+s+GBaCNTJG";
   bunyip = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILgMwoEXAp/dvXtN+jehEy7ZdbwP1idOPLjvlFbNhb1J";
   arcade = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJNATQe0rKnGoCJAH2dRqX3c/YnbQqqTinuhYX5tf5cD";
-  allHosts = [wendigo kushtaka snallygaster bunyip arcade];
 
   # ── User SSH public keys (user secrets) ────────────────────────────────
   grue = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBCNN0FY6PqVhfejv10JDfq56G1DTR4RWNjPpt/LSNRN ben";
@@ -14,7 +13,8 @@ in {
   # thegamesdb.net scraper API key. Only the cabinet needs it; encrypted to
   # `grue` too so it can be edited without the cabinet's host key.
   "arcade/thegamesdbKey.age".publicKeys = [grue arcade];
-  "grafanaKey.age".publicKeys = allHosts;
+  # Only bunyip runs Grafana; `grue` can edit it.
+  "grafanaKey.age".publicKeys = [grue bunyip];
   # Shared token between Grafana and grafana-image-renderer, as an env file
   # (AUTH_TOKEN= for the renderer, GF_RENDERING_RENDERER_TOKEN= for Grafana).
   # Only bunyip runs them; `grue` can edit it.
@@ -60,11 +60,13 @@ in {
   "nut-upsmon.age".publicKeys = [grue bunyip];
 
   # ── User secrets: grue ──────────────────────────────────────────────────
-  "grue/goreleaser.age".publicKeys = [grue] ++ allHosts;
-  "grue/context7.age".publicKeys = [grue] ++ allHosts;
-  "grue/github.age".publicKeys = [grue] ++ allHosts;
-  "grue/githubMcp.age".publicKeys = [grue] ++ allHosts;
-  "grue/protonmailUsername.age".publicKeys = [grue] ++ allHosts;
-  "grue/protonmailPassword.age".publicKeys = [grue] ++ allHosts;
-  "grue/resend.age".publicKeys = [grue] ++ allHosts;
+  # Decrypted by home-manager as grue, which cannot read root-only host keys
+  # (bunyip logs "no readable identities"), so hosts are not recipients.
+  "grue/goreleaser.age".publicKeys = [grue];
+  "grue/context7.age".publicKeys = [grue];
+  "grue/github.age".publicKeys = [grue];
+  "grue/githubMcp.age".publicKeys = [grue];
+  "grue/protonmailUsername.age".publicKeys = [grue];
+  "grue/protonmailPassword.age".publicKeys = [grue];
+  "grue/resend.age".publicKeys = [grue];
 }
