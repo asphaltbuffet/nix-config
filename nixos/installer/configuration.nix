@@ -10,6 +10,7 @@
     runtimeInputs = with pkgs; [
       coreutils # mountpoint, mkdir, chmod, cp, cat, cut, tee
       openssh # ssh-keygen, scp
+      age # age-keygen -pq for the host PQ identity (ADR-0028)
       nixos-install-tools # nixos-generate-config, nixos-install
       util-linux # mountpoint, lsblk
       less # pager for instructions

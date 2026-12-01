@@ -245,6 +245,26 @@ secret-audit *args:
 secret-list:
     fd -e age . {{ flake }}/secrets/ -x basename -s .age | sort
 
+# Generate a host's PQ age identity, back it up to 1Password, install it on the host (ADR-0028)
+[group('secrets')]
+[no-exit-message]
+pq-host-key hostname: _op-check
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pub="nixos/hosts/{{ hostname }}/age-pq.pub"
+    if [[ -f "$pub" ]]; then echo "✓ $pub exists; refusing to regenerate"; exit 0; fi
+    tmp=$(mktemp -d -p /dev/shm)
+    trap 'rm -rf "$tmp"' EXIT
+    keygen() { nix shell --inputs-from . "nixpkgs#age" -c age-keygen "$@"; }
+    keygen -pq -o "$tmp/key" 2>/dev/null
+    keygen -y "$tmp/key" > "$tmp/pub"
+    op document create "$tmp/key" --vault Service \
+        --title "host-{{ hostname }}-age-pq" --file-name host-pq.key
+    scp -q "$tmp/key" "{{ hostname }}:/tmp/host-pq.key"
+    ssh -t {{ hostname }} 'sudo install -D -m 0400 -o root -g root /tmp/host-pq.key /var/lib/agenix/host-pq.key && rm -f /tmp/host-pq.key'
+    mv "$tmp/pub" "$pub"
+    echo "✓ {{ hostname }}: $(cut -c1-20 "$pub")… written to $pub, backed up, installed"
+
 # Prep a new host: fetch pubkey from 1Password, add to host dir, then rekey
 # Requires: op item in Service vault named host-<hostname> with field public_key
 [group('secrets')]
@@ -268,8 +288,22 @@ prep-host hostname: _op-check
         echo "✓ Written to $pubkey_file"
     fi
 
+    pq_file="nixos/hosts/{{ hostname }}/age-pq.pub"
+    if [[ -f "$pq_file" ]]; then
+        echo "✓ $pq_file already exists, skipping fetch"
+    else
+        tmp=$(mktemp -d -p /dev/shm)
+        trap 'rm -rf "$tmp"' EXIT
+        op document get "host-{{ hostname }}-age-pq" --vault Service --out-file "$tmp/key" || {
+            echo "✗ No 1Password document host-{{ hostname }}-age-pq in Service vault"
+            exit 1
+        }
+        nix shell --inputs-from . "nixpkgs#age" -c age-keygen -y "$tmp/key" > "$pq_file"
+        echo "✓ Written to $pq_file"
+    fi
+
     echo ""
-    echo "Add {{ hostname }} as a recipient in agenix-rules.nix, then run: just rekey"
+    echo "Add {{ hostname }} (pq \"{{ hostname }}\") as a recipient in agenix-rules.nix, then run: just rekey"
     echo "Commit the results and push before running nixos-install on the new host."
 
 # ─────────────────────────────────────────────────────────────────────────────

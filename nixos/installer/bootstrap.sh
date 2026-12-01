@@ -192,6 +192,20 @@ generate_host_key() {
   HOST_PUBKEY=$(cat "$pub_path")
   echo "Host public key:"
   echo "  $HOST_PUBKEY"
+
+  # PQ age identity for agenix (ADR-0028); the SSH host key is SSH-only.
+  local pq_path="/mnt/var/lib/agenix/host-pq.key"
+  install -d -m700 /mnt/var/lib/agenix
+  if [[ -f "$pq_path" ]]; then
+    echo "PQ age identity already exists at $pq_path"
+  else
+    echo "Generating PQ age identity for the installed system..."
+    age-keygen -pq -o "$pq_path" 2>/dev/null
+    chmod 400 "$pq_path"
+  fi
+  HOST_PQ_PUBKEY=$(age-keygen -y "$pq_path")
+  echo "Back up the PQ identity:"
+  echo "  op document create $pq_path --vault Service --title host-${HOSTNAME}-age-pq --file-name host-pq.key"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -239,6 +253,7 @@ write_host_files() {
   # Always save artifacts for backup / manual fallback
   cp "$hw_src" "$artifact_dir/hardware-configuration.nix"
   echo "$HOST_PUBKEY" >"$artifact_dir/ssh_host_ed25519_key.pub"
+  echo "$HOST_PQ_PUBKEY" >"$artifact_dir/age-pq.pub"
 
   if [[ "$REPO_WRITABLE" == "true" ]]; then
     section "Writing host files into repo"
@@ -314,7 +329,8 @@ build_instructions() {
   mkdir -p nixos/hosts/${HOSTNAME}
   cp /path/to/hardware-configuration.nix nixos/hosts/${HOSTNAME}/hardware-configuration.nix
   cp /path/to/configuration.nix.template  nixos/hosts/${HOSTNAME}/configuration.nix
-  cp /path/to/ssh_host_ed25519_key.pub    nixos/hosts/${HOSTNAME}/ssh_host_ed25519_key.pub"
+  cp /path/to/ssh_host_ed25519_key.pub    nixos/hosts/${HOSTNAME}/ssh_host_ed25519_key.pub
+  cp /path/to/age-pq.pub                  nixos/hosts/${HOSTNAME}/age-pq.pub"
   fi
 
   cat <<INSTRUCTIONS
