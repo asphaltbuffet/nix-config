@@ -192,6 +192,20 @@ generate_host_key() {
   HOST_PUBKEY=$(cat "$pub_path")
   echo "Host public key:"
   echo "  $HOST_PUBKEY"
+
+  # PQ age identity for agenix (ADR-0028); the SSH host key is SSH-only.
+  local pq_path="/mnt/var/lib/agenix/host-pq.key"
+  install -d -m700 /mnt/var/lib/agenix
+  if [[ -f "$pq_path" ]]; then
+    echo "PQ age identity already exists at $pq_path"
+  else
+    echo "Generating PQ age identity for the installed system..."
+    age-keygen -pq -o "$pq_path" 2>/dev/null
+    chmod 400 "$pq_path"
+  fi
+  HOST_PQ_PUBKEY=$(age-keygen -y "$pq_path")
+  echo "PQ age public key saved as age-pq.pub. After first boot, back up the private"
+  echo "key from an existing host with: just pq-host-backup ${HOSTNAME}"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -239,6 +253,7 @@ write_host_files() {
   # Always save artifacts for backup / manual fallback
   cp "$hw_src" "$artifact_dir/hardware-configuration.nix"
   echo "$HOST_PUBKEY" >"$artifact_dir/ssh_host_ed25519_key.pub"
+  echo "$HOST_PQ_PUBKEY" >"$artifact_dir/age-pq.pub"
 
   if [[ "$REPO_WRITABLE" == "true" ]]; then
     section "Writing host files into repo"
@@ -289,6 +304,7 @@ CONF
     echo "  Saved artifacts to: $artifact_dir"
     echo "  hardware-configuration.nix"
     echo "  ssh_host_ed25519_key.pub"
+    echo "  age-pq.pub"
     echo "  configuration.nix.template"
   fi
 }
@@ -314,7 +330,8 @@ build_instructions() {
   mkdir -p nixos/hosts/${HOSTNAME}
   cp /path/to/hardware-configuration.nix nixos/hosts/${HOSTNAME}/hardware-configuration.nix
   cp /path/to/configuration.nix.template  nixos/hosts/${HOSTNAME}/configuration.nix
-  cp /path/to/ssh_host_ed25519_key.pub    nixos/hosts/${HOSTNAME}/ssh_host_ed25519_key.pub"
+  cp /path/to/ssh_host_ed25519_key.pub    nixos/hosts/${HOSTNAME}/ssh_host_ed25519_key.pub
+  cp /path/to/age-pq.pub                  nixos/hosts/${HOSTNAME}/age-pq.pub"
   fi
 
   cat <<INSTRUCTIONS
@@ -328,6 +345,11 @@ ${scp_block}
 
   # Review/edit the host configuration if needed
   \$EDITOR nixos/hosts/${HOSTNAME}/configuration.nix
+
+  # Make the new PQ host key a recipient (ADR-0028): add
+  #   ${HOSTNAME} = host "${HOSTNAME}";
+  # to the let block of secrets/agenix-rules.nix, list it on the secrets it needs, then:
+  just rekey && just secret-audit --pq-only
 
   # Track and commit (jj — do NOT use git add)
   jj file track nixos/hosts/${HOSTNAME}/configuration.nix
@@ -354,6 +376,10 @@ ${scp_block}
 
   # Authenticate Tailscale (one-time — state persists across reboots thereafter)
   sudo tailscale up --auth-key <your-auth-key>
+
+  # From an existing host: back up the PQ age key bootstrap generated, then
+  # confirm it matches the committed pub (ADR-0028)
+  just pq-host-backup ${HOSTNAME} && just pq-verify ${HOSTNAME}
 
   # Sign in to 1Password
   op signin

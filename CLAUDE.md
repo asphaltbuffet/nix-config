@@ -37,7 +37,7 @@ This document uses **progressive disclosure** to optimize LLM working efficiency
 
 | Trigger scenario | Document | Core content |
 |---|---|---|
-| Adding/editing secrets, `.age` files, agenix, SSH module, git signing | `docs/references/secrets-sop.md` | agenix workflow, rekeying, SSH matchBlocks, host prep |
+| Adding/editing secrets, `.age` files, agenix, SSH module, git signing, PQ keys, `secret-audit` | `docs/references/secrets-sop.md`, `docs/adr/0028-pq-age-identities-replace-ssh-host-keys.md` | agenix workflow, SSH matchBlocks, host prep; all recipients are `age1pq1` (age refuses to mix PQ + classic); `just rekey` uses the admin key; `just pq-host-key` for host identities |
 | Editing GitHub Actions workflows, CI permissions errors, matrix outputs, force-push on CI | `docs/references/ci-github-actions-sop.md` | permissions ceiling, build-hosts.yaml callers, autodeploy |
 | Deploy "succeeded" but nothing changed, empty agenix secret, scraper says system not recognized | `docs/references/deploy-stale-cache-sop.md` | flake registry TTL needs `--refresh`; 0-byte secrets decrypt silently; scraper cache poisons permanently |
 | MAME games fail to boot, "ROM needs redump", auditing or re-cutting the arcade ROM set | `docs/references/mame-rom-recut.md` | version-locked ROM sets, `-verifyroms` audit, rebuild + swap |
@@ -139,8 +139,8 @@ When running shell commands, prefer these modern alternatives:
 
 See `docs/references/secrets-sop.md` when touching secrets, agenix, or the SSH module.
 
-- **Secrets**: Managed with agenix. `.age` files are ciphertext (safe to commit). `agenix-rules.nix` maps files to age recipient public keys. The `secretEnvs` list in `home/users/<name>.nix` is the single source of truth for user secret → env var mappings; `age.secrets` and `zsh.initContent` exports are derived from it automatically. See `docs/references/secrets-sop.md` for the full workflow.
-- **Rekeying**: Run `just rekey` after adding a new recipient to `agenix-rules.nix`.
+- **Secrets**: Managed with agenix, encrypted to post-quantum `age1pq1` recipients only (ADR-0028). `.age` files are ciphertext (safe to commit). `agenix-rules.nix` maps files to age recipient public keys. The `secretEnvs` list in `home/users/<name>.nix` is the single source of truth for user secret → env var mappings; `age.secrets` and `zsh.initContent` exports are derived from it automatically. See `docs/references/secrets-sop.md` for the full workflow.
+- **Rekeying**: Run `just rekey` (asks for the admin key passphrase once) after adding a new recipient to `agenix-rules.nix`; verify with `just secret-audit --pq-only`.
 
 ---
 
@@ -162,7 +162,7 @@ See `docs/references/secrets-sop.md` when touching secrets, agenix, or the SSH m
 
 | You are about to… | Read this first | Key pitfall |
 |---|---|---|
-| Add or rotate a secret / edit `.age` file | `docs/references/secrets-sop.md` | Run `just rekey` after adding recipient |
+| Add or rotate a secret / edit `.age` file | `docs/adr/0028-pq-age-identities-replace-ssh-host-keys.md` | Recipients must be PQ (`admin` + consuming hosts); run `just rekey` after adding a recipient, then `just secret-audit --pq-only` |
 | Edit `home/modules/ssh/` | `docs/references/secrets-sop.md` | Use `matchBlocks."*"`, not `extraConfig`; set `enableDefaultConfig = false` |
 | Edit any GitHub Actions workflow | `docs/references/ci-github-actions-sop.md` | Permissions ceiling applies to all callers of `build-hosts.yaml` |
 | Add a step to `build-hosts.yaml` | `docs/references/ci-github-actions-sop.md` | Gate behind boolean input with `default: false` |
@@ -188,7 +188,7 @@ Use these slash commands for guided workflows:
 
 | Trigger scenario | Document | Core content |
 |---|---|---|
-| Secrets, agenix, `.age` files, SSH module, git signing, host prep | `docs/references/secrets-sop.md` | agenix workflow, rekeying, SSH matchBlocks |
+| Secrets, agenix, `.age` files, SSH module, git signing, host prep, PQ keys | `docs/references/secrets-sop.md`, `docs/adr/0028-pq-age-identities-replace-ssh-host-keys.md` | agenix workflow, SSH matchBlocks; PQ-only recipients, admin-key rekey |
 | GitHub Actions permissions errors, CI matrix outputs, `build-hosts.yaml` callers, autodeploy, `force-with-lease` on CI | `docs/references/ci-github-actions-sop.md` | permissions ceiling, shared workflow gate pattern |
 | Deploy no-op, generation older than the commit, 0-byte `/run/agenix` secret, thegamesdb "system identifier(s) not recognized" | `docs/references/deploy-stale-cache-sop.md` | `--refresh` on `github:` flakes; check a second secret to prove decryption works; fix credential before clearing caches |
 | MAME ROM audit/re-cut, arcade games failing to boot, version-locked ROM sets | `docs/references/mame-rom-recut.md` | `-verifyroms` audit, rebuild + swap, ADR-0011 boundary |

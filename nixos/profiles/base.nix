@@ -94,13 +94,21 @@
     };
   };
 
+  # PQ age identity (ADR-0028). The SSH host key is SSH-only: every secret is
+  # encrypted to age1pq1 recipients, which an SSH key cannot decrypt.
+  age.identityPaths = ["/var/lib/agenix/host-pq.key"];
+
   # Refresh fwupd metadata weekly; only on AC power to avoid draining battery.
   # Persistent=true ensures it runs on next boot if the scheduled time was missed.
   systemd = {
     # Keep /etc/ssh traversable: sshd reads authorized_keys.d/%u as the target
     # user, so a 700 dir silently rejects every key — a lockout with password
     # auth off (#231). `z` only fixes the mode of an existing path.
-    tmpfiles.rules = ["z /etc/ssh 0755 root root -"];
+    tmpfiles.rules = [
+      "z /etc/ssh 0755 root root -"
+      # Holds the PQ age host identity (ADR-0028).
+      "d /var/lib/agenix 0700 root root -"
+    ];
     timers.fwupd-refresh = {
       wantedBy = ["timers.target"];
       timerConfig = {

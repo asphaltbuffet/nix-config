@@ -209,7 +209,6 @@ SSH keys are managed via [1Password SSH agent](https://developer.1password.com/d
 just ssh-verify       # Check agent, GitHub auth, and signing config
 just ssh-agent-check  # Verify 1Password agent is running
 just ssh-rotate       # Guided key rotation workflow
-just ssh-add-host <hostname> "<pubkey>"  # Instructions for adding a new host key
 ```
 
 See [`docs/security/ssh-key-management.md`](docs/security/ssh-key-management.md) for the full runbook and [`docs/security/new-host-onboarding.md`](docs/security/new-host-onboarding.md) for platform-specific setup (NixOS, Windows, Linux).
@@ -217,17 +216,24 @@ See [`docs/security/ssh-key-management.md`](docs/security/ssh-key-management.md)
 ## Secrets Management
 
 Secrets are managed with [agenix](https://github.com/ryantm/agenix) — encrypted
-with age to SSH public keys and stored as `.age` files in the repo.
+with age to post-quantum `age1pq1` keys (ADR-0028) and stored as `.age` files in the repo.
 
 | Layer | Tool | Where secrets live |
 |---|---|---|
 | System secrets (e.g. Grafana secret key) | agenix | `/run/agenix/<name>` (tmpfs, root:root 0400) |
-| User secrets (API keys, tokens) | agenix | `/run/agenix/<name>` (tmpfs, user:user 0400) |
-| Bootstrap key distribution | 1Password `op` CLI | Host SSH keypairs in `Service` vault |
+| User secrets (API keys, tokens) | agenix | `$XDG_RUNTIME_DIR/agenix/<name>` (tmpfs, user 0400) |
+| PQ key backups (admin, hosts, grue) | 1Password `op` CLI | `Service` vault: `agenix-admin-pq`, `host-<name>-age-pq`, `grue-age-pq` |
+
+```bash
+just secret-edit <path>.age   # Edit/create a secret with the admin key
+just rekey                    # Re-encrypt everything after recipient changes
+just secret-audit --pq-only   # Check every header against agenix-rules.nix
+just pq-verify [host...]      # Check hosts' PQ keys match committed pubs
+```
 
 **Adding a secret:**
-1. Encrypt: `cd secrets && nix shell "github:ryantm/agenix" --command agenix -e <path>.age`
-2. Add the file → recipient mapping to `secrets/agenix-rules.nix`
+1. Add the file → recipient mapping to `secrets/agenix-rules.nix` (`admin` plus the hosts that consume it)
+2. Encrypt: `just secret-edit <path>.age`
 3. For a *user* secret exposed as an env var, add a `{secret, env}` entry to the
    `secretEnvs` list in `home/users/<name>.nix` — the `age.secrets` declaration
    and the shell export are derived from it automatically
@@ -235,13 +241,19 @@ with age to SSH public keys and stored as `.age` files in the repo.
 
 See [`docs/references/secrets-sop.md`](docs/references/secrets-sop.md) for the full workflow.
 
-**Adding a new host:**
-1. Create SSH keypair in 1Password (`Service` vault, item `host-<hostname>`)
-2. Run `just prep-host <hostname>` on any existing host
-3. Add host to `agenix-rules.nix` recipients and run `just rekey`
-4. Commit, push, and wait for merge
-5. On the new host ISO: `op read "op://Service/host-<hostname>/private_key" > /etc/ssh/ssh_host_ed25519_key && chmod 600 /etc/ssh/ssh_host_ed25519_key`
-6. Run `nixos-install --flake "github:asphaltbuffet/nix-config#<hostname>"`
+**Adding a new host** (agenix identities are PQ age keys, ADR-0028):
+1. Boot the installer ISO and run `nixos-bootstrap`. It generates the SSH host
+   key and the PQ age key (`/var/lib/agenix/host-pq.key`) and prints the next steps.
+2. On an existing host, copy the artifacts in, add `<hostname> = host "<hostname>";`
+   to `secrets/agenix-rules.nix`, list it on the secrets it needs, and run
+   `just rekey && just secret-audit --pq-only`. Commit and push.
+3. Back on the ISO: `nixos-install --flake "github:asphaltbuffet/nix-config#<hostname>"`.
+4. After first boot, from an existing host: `just pq-host-backup <hostname> && just pq-verify <hostname>`.
+
+**Reinstalling a host** (keeps its existing PQ key, so no rekey): before running
+`nixos-bootstrap`, fetch `host-<hostname>-age-pq` from 1Password on another machine
+and copy it to `/mnt/var/lib/agenix/host-pq.key` on the ISO (mode 0400). Bootstrap
+keeps a key it finds there. Then run `just pq-verify <hostname>` after first boot.
 
 Tailscale authentication state persists in `/var/lib/tailscale/` — no auth key
 is stored in the config. On a fresh install, run `sudo tailscale up --auth-key

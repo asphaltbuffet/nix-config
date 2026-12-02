@@ -89,6 +89,10 @@ in {
     POP_SMTP_PORT = "1025";
   };
 
+  # PQ user identity (ADR-0028), the same key on every workstation
+  # (1Password: grue-age-pq). SSH keys no longer decrypt secrets.
+  age.identityPaths = ["${config.home.homeDirectory}/.config/agenix/grue-pq.key"];
+
   # Agenix secrets
   age.secrets = lib.listToAttrs (map ({secret, ...}: {
       name = secret;

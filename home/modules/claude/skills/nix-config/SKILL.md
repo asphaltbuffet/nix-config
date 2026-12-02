@@ -131,7 +131,7 @@ Module template:
    `age.secrets.<name>.file = ../../secrets/<name>.age;`
 4. After adding a new host or user key to `agenix-rules.nix`: `just rekey`
 
-**Note**: System secrets may require `sudo agenix -e <name>.age -i /etc/ssh/ssh_host_ed25519_key`
+**Note**: Edit any secret with `just secret-edit <name>.age` (admin PQ key, one passphrase prompt). SSH keys no longer decrypt secrets (ADR-0028).
 
 See `docs/references/secrets-sop.md` for the full workflow.
 
