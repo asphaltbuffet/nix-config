@@ -229,7 +229,7 @@ rekey:
     tmp=$(mktemp -d -p /dev/shm)
     trap 'rm -rf "$tmp"' EXIT
     nix shell --inputs-from {{ flake }} "nixpkgs#age" -c age -d -o "$tmp/admin" ~/.config/agenix/admin-pq.key.age
-    cd {{ flake }}/secrets && RULES=./agenix-rules.nix agenix -r -i "$tmp/admin"
+    cd {{ flake }}/secrets && AGENIX_RULES=./agenix-rules.nix agenix -r -i "$tmp/admin"
 
 # Audit .age headers against agenix-rules.nix (never decrypts). --pq-only fails on classical stanzas.
 [group('secrets')]
@@ -244,7 +244,7 @@ secret-list:
 # Edit a secret with the admin PQ identity (one passphrase prompt), e.g. `just secret-edit grue/github.age`
 [group('secrets')]
 secret-edit file:
-    cd {{ flake }}/secrets && agenix -e "{{ file }}" -i ~/.config/agenix/admin-pq.key.age
+    cd {{ flake }}/secrets && AGENIX_RULES=./agenix-rules.nix agenix -e "{{ file }}" -i ~/.config/agenix/admin-pq.key.age
 
 # Check that each host's /var/lib/agenix/host-pq.key matches its committed age-pq.pub (default: all hosts)
 [group('secrets')]
