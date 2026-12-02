@@ -230,10 +230,16 @@ ssh-add-host hostname pubkey:
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Re-encrypt all secrets after adding a new recipient to agenix-rules.nix.
-# Decrypts with the given identities (default: grue's key, a recipient of every file).
+# Decrypts with the admin PQ identity (a recipient of every file, ADR-0028),
+# unwrapped once into /dev/shm so its passphrase is asked once, not per file.
 [group('secrets')]
-rekey *identities="-i ~/.ssh/id_ed25519":
-    cd {{ flake }}/secrets && RULES=./agenix-rules.nix agenix -r {{ identities }}
+rekey:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp=$(mktemp -d -p /dev/shm)
+    trap 'rm -rf "$tmp"' EXIT
+    nix shell --inputs-from {{ flake }} "nixpkgs#age" -c age -d -o "$tmp/admin" ~/.config/agenix/admin-pq.key.age
+    cd {{ flake }}/secrets && RULES=./agenix-rules.nix agenix -r -i "$tmp/admin"
 
 # Audit .age headers against agenix-rules.nix (never decrypts). --pq-only fails on classical stanzas.
 [group('secrets')]

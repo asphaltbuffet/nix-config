@@ -89,6 +89,13 @@ in {
     POP_SMTP_PORT = "1025";
   };
 
+  # PQ user identity (ADR-0028), the same key on every workstation; SSH key
+  # kept as fallback until the cutover lands.
+  age.identityPaths = [
+    "${config.home.homeDirectory}/.config/agenix/grue-pq.key"
+    "${config.home.homeDirectory}/.ssh/id_ed25519"
+  ];
+
   # Agenix secrets
   age.secrets = lib.listToAttrs (map ({secret, ...}: {
       name = secret;
