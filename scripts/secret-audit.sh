@@ -2,12 +2,22 @@
 # Audits every secrets/**/*.age header against secrets/agenix-rules.nix:
 # recipient count, recipient types, no PQ/classic mixing, and (with --pq-only)
 # no classical stanzas at all. Reads headers only; never decrypts.
+# Limit: mlkem768x25519 stanzas carry no recipient tag, so this cannot tell
+# which PQ key a file is encrypted to. A committed age-pq.pub that no longer
+# matches its host passes here; `just pq-verify` checks that.
 # Run: nix shell "nixpkgs#jq" -c bash scripts/secret-audit.sh [--pq-only]
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 cd "$here/secrets"
 pq_only=false
-[[ "${1:-}" == "--pq-only" ]] && pq_only=true
+case "${1:-}" in
+  "") ;;
+  --pq-only) pq_only=true ;;
+  *)
+    echo "usage: secret-audit.sh [--pq-only]" >&2
+    exit 2
+    ;;
+esac
 
 # file<TAB>expected count<TAB>comma-joined sorted expected types
 expected=$(nix-instantiate --eval --strict --json -E '
@@ -30,7 +40,7 @@ while IFS=$'\t' read -r file want_n want_types; do
   types=$(LC_ALL=C sed -n -e '/^--- /q' -e 's/^-> \([^ ]*\).*/\1/p' "$file" | rg "$known" || true)
   got_n=$(printf '%s' "$types" | rg -c . || true)
   got_n=${got_n:-0}
-  got_types=$(printf '%s\n' "$types" | rg . | sort -u | paste -sd, - || true)
+  got_types=$(printf '%s\n' "$types" | rg . | LC_ALL=C sort -u | paste -sd, - || true)
   [[ "$got_n" == "$want_n" ]] || {
     echo "FAIL $file: $got_n recipients, rules say $want_n"
     fail=1

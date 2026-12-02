@@ -204,8 +204,8 @@ generate_host_key() {
     chmod 400 "$pq_path"
   fi
   HOST_PQ_PUBKEY=$(age-keygen -y "$pq_path")
-  echo "Back up the PQ identity:"
-  echo "  op document create $pq_path --vault Service --title host-${HOSTNAME}-age-pq --file-name host-pq.key"
+  echo "PQ age public key saved as age-pq.pub. After first boot, back up the private"
+  echo "key from an existing host with: just pq-host-backup ${HOSTNAME}"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -304,6 +304,7 @@ CONF
     echo "  Saved artifacts to: $artifact_dir"
     echo "  hardware-configuration.nix"
     echo "  ssh_host_ed25519_key.pub"
+    echo "  age-pq.pub"
     echo "  configuration.nix.template"
   fi
 }
@@ -345,6 +346,11 @@ ${scp_block}
   # Review/edit the host configuration if needed
   \$EDITOR nixos/hosts/${HOSTNAME}/configuration.nix
 
+  # Make the new PQ host key a recipient (ADR-0028): add
+  #   ${HOSTNAME} = host "${HOSTNAME}";
+  # to the let block of secrets/agenix-rules.nix, list it on the secrets it needs, then:
+  just rekey && just secret-audit --pq-only
+
   # Track and commit (jj — do NOT use git add)
   jj file track nixos/hosts/${HOSTNAME}/configuration.nix
   jj file track nixos/hosts/${HOSTNAME}/hardware-configuration.nix
@@ -370,6 +376,10 @@ ${scp_block}
 
   # Authenticate Tailscale (one-time — state persists across reboots thereafter)
   sudo tailscale up --auth-key <your-auth-key>
+
+  # From an existing host: back up the PQ age key bootstrap generated, then
+  # confirm it matches the committed pub (ADR-0028)
+  just pq-host-backup ${HOSTNAME} && just pq-verify ${HOSTNAME}
 
   # Sign in to 1Password
   op signin
