@@ -129,7 +129,7 @@ A user defined in `nixos/common/users.nix`, which every host imports — so such
 _Avoid_: shared user, global user
 
 **Secret**:
-A credential (API key, auth token) that lives exclusively in 1Password and never touches disk as a file. Injected into the shell environment at session start via `op inject`.
+A credential (API key, auth token, password) committed to the repo as an agenix `.age` file, encrypted to post-quantum (`age1pq1`) recipients only: the admin key, plus the **Host**s that consume it or grue's user key (ADR-0028). Decrypted at activation into `/run/agenix` (system) or the user's runtime dir (home-manager); user secrets are exported into the shell from the `secretEnvs` list.
 _Avoid_: key (overloaded), credential (use for the concept; secret for the managed artifact), env var (that's the injection mechanism, not the thing itself)
 
 **Hardened SSH**:
