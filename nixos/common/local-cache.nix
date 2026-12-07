@@ -56,45 +56,59 @@ in {
     }
 
     (lib.mkIf cfg.server.enable {
-      services.ncps = {
-        enable = true;
-        server.addr = ":${toString port}";
-        prometheus.enable = true;
-        analytics.reporting.enable = false; # defaults to true upstream
-        cache = {
-          # Required by the module (names the signing key it generates);
-          # unused for signing because signNarinfo = false.
-          hostName = "bunyip.local";
-          # Pass upstream signatures through: clients verify against upstream
-          # keys and never trust bunyip (CONTEXT.md: Local cache).
-          signNarinfo = false;
-          storage.local = storage; # SQLite DB defaults to ${storage}/db/
-          maxSize = "200G";
-          # maxSize is only enforced when LRU has a schedule (default null).
-          lru.schedule = "0 4 * * *";
-          upstream = {
-            urls = lib.attrNames upstreams;
-            publicKeys = lib.attrValues upstreams;
+      services = {
+        ncps = {
+          enable = true;
+          server.addr = ":${toString port}";
+          prometheus.enable = true;
+          analytics.reporting.enable = false; # defaults to true upstream
+          cache = {
+            # Required by the module (names the signing key it generates);
+            # unused for signing because signNarinfo = false.
+            hostName = "bunyip.local";
+            # Pass upstream signatures through: clients verify against
+            # upstream keys and never trust bunyip (CONTEXT.md: Local cache).
+            signNarinfo = false;
+            storage.local = storage; # SQLite DB defaults to ${storage}/db/
+            maxSize = "200G";
+            # maxSize is only enforced when LRU has a schedule (default null).
+            lru.schedule = "0 4 * * *";
+            upstream = {
+              urls = lib.attrNames upstreams;
+              publicKeys = lib.attrValues upstreams;
+            };
+          };
+        };
+
+        # Prometheus runs on this same host (monitoring.nix). Health is visible
+        # on the Local cache dashboard; no ntfy alert, because when the cache
+        # is down hosts just use upstream as before.
+        prometheus.scrapeConfigs = lib.mkIf config.services.prometheus.enable [
+          {
+            job_name = "ncps";
+            static_configs = [{targets = ["127.0.0.1:${toString port}"];}];
+          }
+        ];
+
+        # Answer for bunyip.local on the LAN.
+        avahi = {
+          openFirewall = true;
+          settings.publish = {
+            disable-publishing = false;
+            publish-addresses = true;
           };
         };
       };
 
-      systemd.tmpfiles.rules = ["d ${storage} 0700 ncps ncps -"];
-      # /srv is nofail: without this a dead data disk leaves ncps filling an
-      # empty ${storage} on the root fs. Down instead; clients fall back.
-      systemd.services.ncps.unitConfig.RequiresMountsFor = [storage];
+      systemd = {
+        tmpfiles.rules = ["d ${storage} 0700 ncps ncps -"];
+        # /srv is nofail: without this a dead data disk leaves ncps filling an
+        # empty ${storage} on the root fs. Down instead; clients fall back.
+        services.ncps.unitConfig.RequiresMountsFor = [storage];
+      };
 
       # LAN clients. tailscale0 is already trusted; the router NATs the rest.
       networking.firewall.allowedTCPPorts = [port];
-
-      # Answer for bunyip.local on the LAN.
-      services.avahi = {
-        openFirewall = true;
-        settings.publish = {
-          disable-publishing = false;
-          publish-addresses = true;
-        };
-      };
     })
   ];
 }
