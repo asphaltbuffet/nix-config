@@ -43,8 +43,12 @@ in {
           ["http://bunyip.local:${toString port}?priority=10"]
           ++ lib.attrNames extraUpstreams;
         extra-trusted-public-keys = lib.attrValues extraUpstreams;
-        # Bound the wait when bunyip is unreachable (away, or ncps down).
-        connect-timeout = 5;
+        # When bunyip is unreachable (away, or powered off), Nix only disables
+        # a failing cache for 60 s if fallback is on; without it every store
+        # path retries bunyip ~5 times. Cost: if every cache fails for a path,
+        # Nix builds it from source instead of erroring. connect-timeout stays
+        # at Nix's default: it is global, and low values break slow DNS.
+        fallback = true;
       };
 
       # bunyip.local is resolved over mDNS; the laptop and server profiles

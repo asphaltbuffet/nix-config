@@ -74,7 +74,7 @@
       "id": 2,
       "type": "stat",
       "title": "Hit ratio (range)",
-      "description": "Share of NARs served without fetching upstream over the selected range. ncps exposes no byte counter, so this counts files.",
+      "description": "Approximate share of NARs served without fetching upstream over the selected range. Counts files (ncps has no byte counter). ncps prefetches the NAR on every narinfo lookup, so dry runs and nh/nvd planning count as fetches and pull this down.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -92,7 +92,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "1 - sum(increase(ncps_upstream_nar_fetch_duration_seconds_count[$__range])) / clamp_min(sum(increase(ncps_nar_served_total[$__range])), 1)"
+          "expr": "1 - (sum(increase(ncps_upstream_nar_fetch_duration_seconds_count[$__range])) or vector(0)) / clamp_min(sum(increase(ncps_nar_served_total{status=\"success\"}[$__range])), 1)"
         }
       ],
       "fieldConfig": {
@@ -218,7 +218,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(increase(ncps_nar_served_total[1h]))",
+          "expr": "sum(increase(ncps_nar_served_total{status=\"success\"}[1h]))",
           "legendFormat": "served"
         },
         {
@@ -227,7 +227,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(increase(ncps_upstream_nar_fetch_duration_seconds_count[1h]))",
+          "expr": "sum(increase(ncps_upstream_nar_fetch_duration_seconds_count[1h])) or vector(0)",
           "legendFormat": "fetched upstream"
         }
       ],
