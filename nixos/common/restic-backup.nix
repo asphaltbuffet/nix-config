@@ -187,7 +187,8 @@
       {
         source = "srv";
         path = "/srv";
-        args = ["--one-file-system" "--exclude" "/srv/lost+found"];
+        # /srv/ncps is the Local cache: regenerable from upstream, up to 200G.
+        args = ["--one-file-system" "--exclude" "/srv/lost+found" "--exclude" "/srv/ncps"];
       }
     ];
     # /srv is mounted nofail: if the disk is gone, fail instead of snapshotting
