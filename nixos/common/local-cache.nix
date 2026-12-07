@@ -14,6 +14,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   cfg = config.services.localCache;
@@ -63,6 +64,12 @@ in {
       services = {
         ncps = {
           enable = true;
+          # ncps 0.10.1 binds its ncps_* instruments to the discard OTel
+          # provider it installs first, so /metrics lacks them (regression of
+          # kalbasit/ncps#1337). Drop once a release exports them.
+          package = pkgs.ncps.overrideAttrs (old: {
+            patches = (old.patches or []) ++ [./ncps-prometheus-metrics.patch];
+          });
           server.addr = ":${toString port}";
           prometheus.enable = true;
           analytics.reporting.enable = false; # defaults to true upstream

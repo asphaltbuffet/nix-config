@@ -1,0 +1,17 @@
+--- a/pkg/otel/otel.go
++++ b/pkg/otel/otel.go
+@@ -93,7 +93,13 @@
+ 	}
+ 
+ 	shutdownFuncs = append(shutdownFuncs, meterProvider.Shutdown)
+-	otel.SetMeterProvider(meterProvider)
++	// Only install the meter provider when OTel is enabled. Package-level
++	// instruments (e.g. pkg/cache init()) are bound by the global delegate to
++	// the FIRST provider ever set; installing a discard provider here would
++	// capture them before the Prometheus provider is set, hiding ncps_* metrics.
++	if enabled {
++		otel.SetMeterProvider(meterProvider)
++	}
+ 
+ 	// Set up logger provider.
+ 	loggerProvider, err := newLoggerProvider(ctx, enabled, colURL, otelResource)
