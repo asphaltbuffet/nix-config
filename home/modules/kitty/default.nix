@@ -21,6 +21,12 @@
 
       # fonts
       disable_ligatures = "cursor";
+      # Nerd Font icons (starship, nvim) live in the Private Use Area. kitty's
+      # builtin Symbols Nerd Font Mono is only a last resort, so Unifont CSUR
+      # (ConScript scripts in the PUA) wins and renders wrong glyphs. Naming
+      # the font here makes kitty use its builtin copy; nothing to install.
+      # nom's ∑ (U+2211, missing from Fira Code) is mapped in extraConfig.
+      symbol_map = "U+E000-U+F8FF,U+F0000-U+FFFFD Symbols Nerd Font Mono";
       scrollbar = "scrolled-and-hovered";
       cursor_blink_interval = -1;
       enable_audio_bell = false;
@@ -34,5 +40,9 @@
       dim_opacity = "0.75";
       text_fg_override_threshold = "4.5 ratio"; # WCAG AA minimum contrast
     };
+    # settings is an attrset, so a second symbol_map line must go here.
+    extraConfig = ''
+      symbol_map U+2211 DejaVu Sans Mono
+    '';
   };
 }
