@@ -33,8 +33,19 @@
 
     # Push an Alert when a deploy fails (ADR-0018). Failure only — a host that
     # is asleep and never runs the timer stays quiet, which is intended.
+    #
+    # A timer run missed during suspend fires on resume, ahead of OnStartupSec
+    # and often before Wi-Fi/Tailscale DNS is back. Retry so a transient DNS
+    # failure self-heals; OnFailure (the Alert) only fires once the start
+    # limit is exhausted, not on each auto-restart.
     services.nixos-autodeploy = lib.mkIf config.system.autoDeploy.enable {
-      serviceConfig.Environment = "HOME=/root";
+      serviceConfig = {
+        Environment = "HOME=/root";
+        Restart = "on-failure";
+        RestartSec = "30s";
+      };
+      startLimitBurst = 4;
+      startLimitIntervalSec = 600;
       onFailure = ["alert@%n.service"];
     };
 
