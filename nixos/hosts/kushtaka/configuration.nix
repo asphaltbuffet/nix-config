@@ -16,7 +16,7 @@
   system.stateVersion = "25.05"; # Did you read the comment?
 
   # Pull NixOS updates automatically from CI via cachix + GitHub Pages.
-  # Create .autodeploy-skip/snallygaster to pause without editing this file.
+  # Create .autodeploy-skip/kushtaka to pause without editing this file.
   system.autoDeploy.enable = true;
 
   services.resticBackup.home.enable = true;
