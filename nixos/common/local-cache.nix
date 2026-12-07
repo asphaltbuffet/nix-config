@@ -11,8 +11,14 @@
 # serve anything upstream did not sign.
 #
 # Server half (services.localCache.server.enable, bunyip only): see below.
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
+  cfg = config.services.localCache;
   port = 8501;
+  storage = "/srv/ncps";
 
   # Single source of truth for upstream caches: clients trust these keys and
   # ncps proxies these URLs. Never add a bunyip/ncps key here.
@@ -48,5 +54,47 @@ in {
         nssmdns4 = true;
       };
     }
+
+    (lib.mkIf cfg.server.enable {
+      services.ncps = {
+        enable = true;
+        server.addr = ":${toString port}";
+        prometheus.enable = true;
+        analytics.reporting.enable = false; # defaults to true upstream
+        cache = {
+          # Required by the module (names the signing key it generates);
+          # unused for signing because signNarinfo = false.
+          hostName = "bunyip.local";
+          # Pass upstream signatures through: clients verify against upstream
+          # keys and never trust bunyip (CONTEXT.md: Local cache).
+          signNarinfo = false;
+          storage.local = storage; # SQLite DB defaults to ${storage}/db/
+          maxSize = "200G";
+          # maxSize is only enforced when LRU has a schedule (default null).
+          lru.schedule = "0 4 * * *";
+          upstream = {
+            urls = lib.attrNames upstreams;
+            publicKeys = lib.attrValues upstreams;
+          };
+        };
+      };
+
+      systemd.tmpfiles.rules = ["d ${storage} 0700 ncps ncps -"];
+      # /srv is nofail: without this a dead data disk leaves ncps filling an
+      # empty ${storage} on the root fs. Down instead; clients fall back.
+      systemd.services.ncps.unitConfig.RequiresMountsFor = [storage];
+
+      # LAN clients. tailscale0 is already trusted; the router NATs the rest.
+      networking.firewall.allowedTCPPorts = [port];
+
+      # Answer for bunyip.local on the LAN.
+      services.avahi = {
+        openFirewall = true;
+        settings.publish = {
+          disable-publishing = false;
+          publish-addresses = true;
+        };
+      };
+    })
   ];
 }
