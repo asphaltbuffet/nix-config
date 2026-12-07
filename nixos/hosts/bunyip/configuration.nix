@@ -57,6 +57,9 @@
     # (and Biostar never published to LVFS); silence fwupd's warning about it.
     fwupd.daemonSettings.DisabledPlugins = ["uefi_capsule"];
 
+    # Pull-through Nix cache for the household (CONTEXT.md: Local cache).
+    localCache.server.enable = true;
+
     resticBackup = {
       home.enable = true;
       srv.enable = true;

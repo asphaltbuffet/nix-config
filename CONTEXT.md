@@ -158,6 +158,10 @@ _Avoid_: auto-update, auto-upgrade, auto-switch
 The directory `/home/nixos/bootstrap-<hostname>/` on the live ISO where `nixos-bootstrap` saves generated files (hardware config, host pubkey, instructions) for transfer to an existing host.
 _Avoid_: output dir, bootstrap files
 
+**Local cache**:
+bunyip's pull-through copy of the upstream binary caches, reachable only on the home LAN. Hosts ask it first and fall back to upstream when it does not answer, so it saves downloads but is never required. It relays upstream's signatures unchanged and is not itself trusted: it cannot serve anything upstream did not sign.
+_Avoid_: mirror (it holds only what hosts have asked for), binary cache (ambiguous with Cachix), substituter
+
 ### Hosted services
 
 **Tailnet service**:
@@ -213,7 +217,7 @@ The scheduled job that snapshots every user's home directory on a **Host** into 
 _Avoid_: user backup, system backup
 
 **Data-disk backup**:
-The scheduled job that snapshots bunyip's `/srv` disk, with no exclusions, into its own **Backup repository**. Kept separate from the **Home backup** so a failing disk and routine home churn never share a repository.
+The scheduled job that snapshots bunyip's `/srv` disk, excluding only the regenerable **Local cache**, into its own **Backup repository**. Kept separate from the **Home backup** so a failing disk and routine home churn never share a repository.
 _Avoid_: srv backup, disk image
 
 **Restore size**:
