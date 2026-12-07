@@ -74,6 +74,9 @@ in {
             # upstream keys and never trust bunyip (CONTEXT.md: Local cache).
             signNarinfo = false;
             storage.local = storage; # SQLite DB defaults to ${storage}/db/
+            # In-flight downloads (multi-GB NARs) land on the data disk, not
+            # bunyip's root disk, and the final move stays on one filesystem.
+            tempPath = "${storage}/tmp";
             maxSize = "200G";
             # maxSize is only enforced when LRU has a schedule (default null).
             lru.schedule = "0 4 * * *";
