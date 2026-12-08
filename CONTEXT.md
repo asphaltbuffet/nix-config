@@ -35,8 +35,12 @@ A module that *declares* its own `programs.<tool>.*` options rather than setting
 _Avoid_: custom module, option module
 
 **cli role**:
-The `home/roles/cli.nix` role holding the shell/command-line foundation every login wants — zsh, git, oh-my-posh, atuin, fzf and core CLI tools — with no graphical or desktop applications. The `desktop` role imports it and adds the desktop app suite; kiosk-style users (e.g. the arcade cabinet) import `cli` directly instead of `desktop`.
+The `home/roles/cli.nix` role holding the shell/command-line foundation every login wants — zsh, git, oh-my-posh, atuin, fzf, core CLI tools and the shared **Editor** — with no graphical or desktop applications. The `desktop` role imports it and adds the desktop app suite; kiosk-style users (e.g. the arcade cabinet) import `cli` directly instead of `desktop`.
 _Avoid_: shell role, base-shell
+
+**Editor**:
+The one terminal text editor every login has, configured identically for every user, so that anyone helping another user edit a file finds the same keys and look. It is what `$EDITOR` and tools that open an editor (commit messages, `crontab -e`) launch. Language intelligence (language servers, formatters, per-language syntax tooling) is not part of the Editor itself; the dev role layers it on.
+_Avoid_: IDE (that is the Editor plus the dev role's language layer), vim (the legacy editor being retired)
 
 **desktop role**:
 The `home/roles/desktop.nix` role: the `cli` role plus the desktop daily-driver applications (browser, password manager, chat, media). The baseline for a person's workstation login, not for a kiosk. Named `desktop` (not `base`) because `cli` is the actual foundation it builds on, and to avoid colliding with `nixos/profiles/base.nix`. Its `cli` half applies on every **Host**; its desktop applications apply only on a **Workstation**.

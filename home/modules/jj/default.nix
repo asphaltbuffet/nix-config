@@ -1,5 +1,9 @@
 # home/modules/jj/default.nix
-{pkgs, ...}: let
+{
+  config,
+  pkgs,
+  ...
+}: let
   fetchScript = import ./fetch-script.nix {inherit pkgs;};
 in {
   programs.jujutsu = {
@@ -7,7 +11,7 @@ in {
 
     settings = {
       ui = {
-        editor = "${pkgs.neovim}/bin/nvim";
+        editor = "${config.programs.nvf.finalPackage}/bin/nvim";
         default-command = ["status"];
         diff-editor = ":builtin";
       };

@@ -16,10 +16,10 @@
     ../modules/eza
     ../modules/fzf
     ../modules/git
+    ../modules/nvim
     ../modules/oh-my-posh
     # ../modules/starship
     ../modules/tmux
-    ../modules/vim
     ../modules/wishlist
     ../modules/zoxide
     ../modules/zsh
@@ -48,7 +48,6 @@
     ];
 
     sessionVariables = {
-      EDITOR = lib.mkDefault "nvim";
       LANG = "en_US.UTF-8";
       PAGER = lib.mkDefault "less";
     };
