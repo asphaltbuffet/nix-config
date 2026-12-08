@@ -91,6 +91,9 @@ in {
 
     filetree.nvimTree = {
       enable = true;
+      # nvf defaults this to true, which opens the tree on every startup;
+      # keep it closed until <F3> toggles it.
+      openOnSetup = false;
       setupOpts = {
         view.width = 50;
         filters = {
