@@ -108,38 +108,11 @@
     ];
   };
 
-  #### Fonts, input, and editor ####
+  #### Fonts ####
+  # No system editor: root falls back to the NixOS default (nano); users get the
+  # Editor from home-manager, and sudoedit runs it (ADR-0029).
   fonts.packages = with pkgs; [
     fira-code
     roboto-mono
   ];
-
-  programs.vim = {
-    enable = true;
-    defaultEditor = true;
-    package = (pkgs.vim-full.override {}).customize {
-      name = "vim";
-      vimrcConfig.packages.myplugins = with pkgs.vimPlugins; {
-        start = [
-          vim-sensible
-          vim-nix
-          vim-lastplace
-          vim-surround
-          vim-commentary
-          vim-repeat
-          vim-unimpaired
-        ];
-        opt = [];
-      };
-      vimrcConfig.customRC = ''
-        set gcr=a:blinkon0
-        let mapleader=','
-        set hlsearch
-        set fileformats=unix,dos,mac
-
-        noremap <leader>h :<C-u>split<CR>
-        noremap <leader>v :<C-u>vsplit<CR>
-      '';
-    };
-  };
 }

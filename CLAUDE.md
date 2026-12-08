@@ -133,7 +133,7 @@ When running shell commands, prefer these modern alternatives:
 - **Adding a host**: Create `nixos/hosts/<name>/` with `configuration.nix` and `hardware-configuration.nix`. It will be auto-discovered by both the flake and CI (`.github/workflows/build-hosts.yaml` discovers hosts from `nixos/hosts/` at runtime).
 - **Adding a user**: Create `home/users/<name>.nix`, add user definition and home-manager mapping in `nixos/common/users.nix`.
 - **NUR packages**: Accessed via `pkgs.nur.repos.<owner>.<pkg>` after overlay in flake.nix.
-- **Editor**: Neovim is the primary editor (`home/modules/nvim/`). Lua-based config with Nix-managed plugins, LSP (gopls, nixd, pyright, lua_ls), and carbonfox theme. The legacy vim module (`home/modules/vim/`) is still present but `defaultEditor` is disabled.
+- **Editor**: Neovim via nvf (ADR-0029). `home/modules/nvim/default.nix` is the Editor every user gets (imported from `cli`); `home/modules/nvim/dev.nix` adds LSP/formatting (imported from `dev`); both read `language-sets.nix`. Configure through `programs.nvf.settings.vim.*`, raw Lua only where nvf has no option. Verify with `just nvim-smoke` (dev) and `just nvim-smoke <host> sukey editor`. Plugin versions come from nvf's pins, not nixpkgs.
 
 ### Secrets & SSH
 

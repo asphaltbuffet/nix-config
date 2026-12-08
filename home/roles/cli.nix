@@ -20,7 +20,6 @@
     ../modules/oh-my-posh
     # ../modules/starship
     ../modules/tmux
-    ../modules/vim
     ../modules/wishlist
     ../modules/zoxide
     ../modules/zsh
