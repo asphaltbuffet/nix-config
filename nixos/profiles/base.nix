@@ -151,8 +151,13 @@
     zsh.enable = true;
     nh = {
       enable = true;
-      clean.enable = true;
-      clean.extraArgs = lib.mkDefault "--keep-since 4d --keep 3";
+      clean = {
+        enable = true;
+        # Daily, not the weekly default: each autodeploy generation adds ~7 GiB
+        # of unique paths, so a week of dead paths reached ~20 GiB on wendigo.
+        dates = "daily";
+        extraArgs = lib.mkDefault "--keep-since 4d --keep 3";
+      };
     };
     nix-ld.enable = true;
   };

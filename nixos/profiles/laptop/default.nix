@@ -9,6 +9,10 @@
     ../../common/vivaldi.nix
   ];
 
+  # Plasma 6 enables KDE PIM by default: Akonadi + KMail/Kontact/Merkuro and a
+  # private MariaDB started at login (~0.5 GiB). No one uses them.
+  programs.kde-pim.enable = false;
+
   services = {
     #### Display server / desktop environment ####
     xserver = {

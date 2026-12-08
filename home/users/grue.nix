@@ -62,6 +62,7 @@ in {
     ../roles/dev.nix
     ../roles/player.nix
     ../roles/maker.nix
+    ../roles/genealogy.nix
 
     ../modules/ssh
     ../modules/protonmail

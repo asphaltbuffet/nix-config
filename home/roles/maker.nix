@@ -16,8 +16,9 @@
       openscad-unstable # stable `openscad` is 2021.01, without the Manifold backend
       solvespace
       orca-slicer
-      f3d # STL/3MF/STEP viewer + Dolphin thumbnailer
-      meshlab # mesh repair
+      # No f3d: its OpenUSD/OSL stack cost ~1.3 GiB for Dolphin thumbnails;
+      # meshlab covers viewing.
+      meshlab # mesh repair + viewing
     ];
 
     # OpenSCAD searches this directory regardless of how it was launched,
