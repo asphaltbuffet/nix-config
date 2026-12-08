@@ -1,12 +1,13 @@
 # nixos/common/local-cache.nix
 #
 # Local cache (CONTEXT.md): bunyip's pull-through proxy of the upstream
-# binary caches, reached at bunyip.local over mDNS so it exists only on the
-# home LAN.
+# binary caches, reached over the tailnet by its MagicDNS name. Not mDNS: Nix
+# forces its own host lookups to "files dns", so it never resolves *.local.
 #
 # Client half (every host, imported by base.nix): ask the Local cache first,
-# fall back to upstream. Away from home bunyip.local does not resolve and Nix
-# moves on. No new trusted key: ncps passes upstream signatures through
+# fall back to upstream. With Tailscale down the name does not resolve and Nix
+# moves on. Needs tcp:8501 in the operator-to-tag:server grant
+# (tailscale/policy.hujson). No new trusted key: ncps passes upstream signatures through
 # unchanged (signNarinfo = false), so bunyip is an untrusted relay and cannot
 # serve anything upstream did not sign.
 #
@@ -41,22 +42,15 @@ in {
         # cache is asked first. ncps advertises 10 itself; explicit so the
         # order never depends on it.
         extra-substituters =
-          ["http://bunyip.local:${toString port}?priority=10"]
+          ["http://bunyip.armadillo-toad.ts.net:${toString port}?priority=10"]
           ++ lib.attrNames extraUpstreams;
         extra-trusted-public-keys = lib.attrValues extraUpstreams;
-        # When bunyip is unreachable (away, or powered off), Nix only disables
+        # When bunyip is unreachable (off the tailnet, or powered off), Nix only disables
         # a failing cache for 60 s if fallback is on; without it every store
         # path retries bunyip ~5 times. Cost: if every cache fails for a path,
         # Nix builds it from source instead of erroring. connect-timeout stays
         # at Nix's default: it is global, and low values break slow DNS.
         fallback = true;
-      };
-
-      # bunyip.local is resolved over mDNS; the laptop and server profiles
-      # already enable this, arcade does not.
-      services.avahi = {
-        enable = true;
-        nssmdns4 = true;
       };
     }
 

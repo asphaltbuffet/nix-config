@@ -159,7 +159,7 @@ The directory `/home/nixos/bootstrap-<hostname>/` on the live ISO where `nixos-b
 _Avoid_: output dir, bootstrap files
 
 **Local cache**:
-bunyip's pull-through copy of the upstream binary caches, reachable only on the home LAN. Hosts ask it first and fall back to upstream when it does not answer, so it saves downloads but is never required. It relays upstream's signatures unchanged and is not itself trusted: it cannot serve anything upstream did not sign.
+bunyip's pull-through copy of the upstream binary caches, reachable over the tailnet. Hosts ask it first and fall back to upstream when it does not answer, so it saves downloads but is never required. It relays upstream's signatures unchanged and is not itself trusted: it cannot serve anything upstream did not sign.
 _Avoid_: mirror (it holds only what hosts have asked for), binary cache (ambiguous with Cachix), substituter
 
 ### Hosted services
