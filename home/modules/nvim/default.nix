@@ -13,9 +13,13 @@
 
   programs.nvf = {
     enable = true;
+    defaultEditor = true; # sets EDITOR=nvim
     settings.vim = {
       viAlias = true;
       vimAlias = true;
     };
   };
+
+  # nvf's defaultEditor only sets EDITOR; tools that prefer VISUAL should agree.
+  home.sessionVariables.VISUAL = "nvim";
 }

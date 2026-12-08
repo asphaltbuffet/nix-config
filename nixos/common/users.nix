@@ -64,7 +64,7 @@
         group = "jsquats";
         description = "jasper";
         extraGroups = ["networkmanager"];
-        shell = pkgs.bash;
+        shell = pkgs.zsh;
       };
 
       sukey = {

@@ -10,8 +10,6 @@
 
     sessionVariables =
       {
-        EDITOR = "vim";
-        VISUAL = "vim";
         DIRENV_LOG_FORMAT = ""; # silence direnv loading/export messages
       }
       # Headless hosts keep sshd's forwarded agent socket (see home/modules/ssh)
