@@ -94,6 +94,45 @@ vim.bo.filetype = "nix"
 check("treesitter highlighting active for nix", vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)
 vim.cmd("bwipeout!")
 
+-- Task 6: dev layer (Review Focus #3, #5)
+local dev_servers = { "gopls", "nixd", "pyright", "lua-language-server", "rust-analyzer", "clangd",
+                      "bash-language-server", "texlab", "tinymist", "fortls" }
+local highlight_only_servers = { "csharp_ls", "typescript-language-server", "yaml-language-server", "marksman",
+                                 "taplo", "vscode-json-language-server", "superhtml", "vscode-css-language-server",
+                                 "sqls", "just-lsp", "docker-language-server" }
+if PROFILE == "dev" then
+  for _, s in ipairs(dev_servers) do
+    check("LSP enabled: " .. s, vim.lsp.is_enabled(s))
+  end
+  local gopls = vim.lsp.config.gopls or {}
+  local hints = (((gopls.settings or {}).gopls or {}).hints or {})
+  check("gopls parameterNames hints", hints.parameterNames == true)
+  check("inlay hints toggle ,li", mapped(",li"))
+  -- nvf's ,l* LSP keys are buffer-local on LspAttach, so headless can't see them;
+  -- Task 9 Step 3 checks ,lf by hand.
+
+  local has_conform, conform = pcall(require, "conform")
+  check("conform loads", has_conform)
+  if has_conform then
+    vim.cmd("enew")
+    vim.bo.filetype = "go"
+    local go = vim.tbl_map(function(f) return f.name end, conform.list_formatters_to_run(0))
+    check("go formatters goimports→gofumpt", vim.deep_equal(go, { "goimports", "gofumpt" }), table.concat(go, ","))
+    vim.bo.filetype = "python"
+    local py = vim.tbl_map(function(f) return f.name end, conform.list_formatters_to_run(0))
+    check("python formatters ruff organize→format", vim.deep_equal(py, { "ruff-organize-imports", "ruff" }),
+          table.concat(py, ","))
+    vim.cmd("bwipeout!")
+  end
+else
+  for _, s in ipairs(dev_servers) do
+    check("LSP disabled for Editor-only user: " .. s, not vim.lsp.is_enabled(s))
+  end
+end
+for _, s in ipairs(highlight_only_servers) do
+  check("highlight-only, no LSP: " .. s, not vim.lsp.is_enabled(s))
+end
+
 -- ── report (later tasks insert checks above this line)
 if #failures > 0 then
   io.stderr:write(table.concat(failures, "\n") .. "\n")
