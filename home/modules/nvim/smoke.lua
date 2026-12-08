@@ -82,6 +82,18 @@ for _, a in ipairs(lhss) do
   end
 end
 
+-- Task 5: Editor languages (treesitter parsers present for every profile)
+for _, lang in ipairs({ "nix", "bash", "yaml", "toml", "json", "markdown", "lua", "go", "python", "rust",
+                        "c", "cpp", "c_sharp", "sql", "html", "css", "typescript", "tsx", "make",
+                        "dockerfile", "just", "latex", "typst", "fortran" }) do
+  local ok, res = pcall(vim.treesitter.language.add, lang)
+  check("treesitter parser: " .. lang, ok and res ~= false and res ~= nil, res)
+end
+vim.cmd("enew")
+vim.bo.filetype = "nix"
+check("treesitter highlighting active for nix", vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)
+vim.cmd("bwipeout!")
+
 -- ── report (later tasks insert checks above this line)
 if #failures > 0 then
   io.stderr:write(table.concat(failures, "\n") .. "\n")

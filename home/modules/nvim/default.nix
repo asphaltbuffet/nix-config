@@ -8,6 +8,7 @@
     ./options.nix
     ./plugins.nix
     ./keymaps.nix
+    ./languages.nix
   ];
 
   programs.nvf = {
