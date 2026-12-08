@@ -5,6 +5,7 @@
 {inputs, ...}: {
   imports = [
     inputs.nvf.homeModules.default
+    ./options.nix
   ];
 
   programs.nvf = {

@@ -19,6 +19,29 @@ local _ = { PROFILE, mapped }
 
 check("running nvim >= 0.11", vim.fn.has("nvim-0.11") == 1)
 
+-- Task 2: options
+check("leader is comma", vim.g.mapleader == ",", vim.g.mapleader)
+check("smart case search", vim.o.ignorecase and vim.o.smartcase)
+check("persistent undo", vim.o.undofile)
+check("scrolloff 3", vim.o.scrolloff == 3, vim.o.scrolloff)
+check("expandtab, 4 wide", vim.o.expandtab and vim.o.shiftwidth == 4 and vim.o.tabstop == 4)
+check("relative + absolute numbers", vim.o.number and vim.o.relativenumber)
+check("mouse all modes", vim.o.mouse == "a", vim.o.mouse)
+check("clipboard unnamedplus", vim.o.clipboard == "unnamedplus", vim.o.clipboard)
+check(":FixWhitespace exists", vim.fn.exists(":FixWhitespace") == 2)
+check("W abbreviates to w", vim.fn.maparg("W", "c", true) == "w", vim.fn.maparg("W", "c", true))
+
+vim.cmd("enew")
+vim.bo.filetype = "go"
+check("go buffers use tabs", not vim.bo.expandtab)
+vim.bo.filetype = "python"
+check("python colorcolumn 79", vim.wo.colorcolumn == "79", vim.wo.colorcolumn)
+vim.bo.filetype = "markdown"
+check("markdown spell on", vim.wo.spell)
+vim.bo.filetype = "make"
+check("make buffers use tabs", not vim.bo.expandtab)
+vim.cmd("bwipeout!")
+
 -- ── report (later tasks insert checks above this line)
 if #failures > 0 then
   io.stderr:write(table.concat(failures, "\n") .. "\n")
