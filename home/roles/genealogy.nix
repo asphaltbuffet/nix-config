@@ -16,7 +16,16 @@
 
       # Digitising records: scan → OCR → tag
       naps2 # batch scanning to multi-page PDF
-      ocrmypdf # searchable text layer for scanned records (wraps tesseract)
+      # Searchable text layer for scanned records. Stock tesseract bundles all
+      # ~120 language models (~1 GiB); only the languages of the family's
+      # records are kept (frk = Fraktur, pre-1940 German print), plus `osd`,
+      # which --rotate-pages needs for sideways scans. Not cached upstream:
+      # rebuilds locally when ocrmypdf changes.
+      (python3Packages.toPythonApplication (python3Packages.ocrmypdf.override {
+        tesseract = tesseract.override {
+          enableLanguages = ["osd" "eng" "enm" "frk" "deu" "fra"];
+        };
+      }))
       exiftool # embed names/dates/places in scanned photos; Gramps reads it
     ];
   };

@@ -49,6 +49,11 @@ in {
           };
         };
 
+        # Rust tooling comes from the project's devshell (aoc pins fenix), not
+        # the closure: nixpkgs rustfmt links librustc_driver, dragging in all of
+        # rustc + LLVM (~1.8 GiB). Outside a devshell, Rust LSP is just absent.
+        rust-analyzer.cmd = lib.mkForce ["rust-analyzer"];
+
         # No nvf language module for Fortran; the grammar is in languages.nix.
         fortls = {
           enable = true;
@@ -91,6 +96,8 @@ in {
         ruff-organize-imports.enable = true;
       };
       setupOpts.formatters_by_ft.python = ["ruff-organize-imports" "ruff"];
+      # From PATH, like rust-analyzer above.
+      setupOpts.formatters.rustfmt.command = lib.mkForce "rustfmt";
     };
 
     visuals.fidget-nvim.enable = true;
