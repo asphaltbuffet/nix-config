@@ -33,9 +33,9 @@
 		// SSH, arcade ROM scp, etc. Same reach as the old allow-all, scoped to self.
 		{"src": ["group:operator"], "dst": ["autogroup:self"], "ip": ["*"]},
 
-		// Operator to bunyip: SSH (Tailscale SSH needs port 22 granted here too)
-		// and Grafana.
-		{"src": ["group:operator"], "dst": ["tag:server"], "ip": ["tcp:22", "tcp:3000"]},
+		// Operator to bunyip: SSH (Tailscale SSH needs port 22 granted here too),
+		// Grafana, and the Local cache (nixos/common/local-cache.nix).
+		{"src": ["group:operator"], "dst": ["tag:server"], "ip": ["tcp:22", "tcp:3000", "tcp:8501"]},
 
 		// bunyip's Prometheus scrapes node_exporter and smartctl_exporter on the
 		// operator's devices (nixos/common/monitoring.nix). Scrape-only: a
