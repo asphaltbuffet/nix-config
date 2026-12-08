@@ -49,6 +49,12 @@
 
   networking.networkmanager.enable = true;
 
+  # Restart NM after a switch's systemd re-exec rather than stopping it
+  # before. A stop drops the network while PID 1 re-execs, and an active NFS
+  # automount (nas.nix) then wedges PID 1 (#385). It also cuts SSH during a
+  # remote switch. nixpkgs already does this for wpa_supplicant.
+  systemd.services.NetworkManager.stopIfChanged = false;
+
   # Select internationalisation properties.
   i18n = {
     defaultLocale = "en_US.UTF-8";
