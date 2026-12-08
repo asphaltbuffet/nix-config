@@ -11,7 +11,6 @@
     ../modules/gh
     ../modules/jj
     ../modules/mise
-    ../modules/nvim
   ];
 
   home.packages =

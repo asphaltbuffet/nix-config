@@ -119,6 +119,18 @@ warnings host=hostname:
     fi
     echo "✓ {{ host }}: no evaluation warnings"
 
+# Headless smoke test of the Editor as built for <user> on <host>
+# profile: "dev" (user has the dev role) or "editor" (Editor only)
+[group('dev')]
+[no-exit-message]
+nvim-smoke host=hostname user="grue" profile="dev":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    attr="nixosConfigurations.{{ host }}.config.home-manager.users.{{ user }}.programs.nvf.finalPackage"
+    nvim="$(nix build --no-link --print-out-paths "{{ flake }}#${attr}")/bin/nvim"
+    NVIM_SMOKE_PROFILE={{ profile }} "$nvim" --headless -i NONE -n \
+        -c "luafile {{ flake }}/home/modules/nvim/smoke.lua"
+
 # Show flake inputs and their versions
 [group('dev')]
 inputs:

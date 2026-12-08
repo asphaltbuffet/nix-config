@@ -16,6 +16,7 @@
     ../modules/eza
     ../modules/fzf
     ../modules/git
+    ../modules/nvim
     ../modules/oh-my-posh
     # ../modules/starship
     ../modules/tmux

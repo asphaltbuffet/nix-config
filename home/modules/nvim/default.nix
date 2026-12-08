@@ -1,39 +1,17 @@
-{pkgs, ...}: {
-  imports = [./plugins.nix];
+# home/modules/nvim/default.nix
+# The Editor (CONTEXT.md, ADR-0029): one nvf-configured neovim for every user.
+# Imported from the cli role. Language intelligence is layered on by ./dev.nix,
+# which the dev role imports.
+{inputs, ...}: {
+  imports = [
+    inputs.nvf.homeModules.default
+  ];
 
-  programs.neovim = {
+  programs.nvf = {
     enable = true;
-    defaultEditor = true;
-    viAlias = true;
-    vimAlias = true;
-
-    # enable legacy behavior explicitly for now
-    withRuby = true;
-    withPython3 = true;
-
-    initLua = builtins.concatStringsSep "\n" [
-      (builtins.readFile ./options.lua)
-      (builtins.readFile ./keymaps.lua)
-    ];
-
-    extraPackages = with pkgs; [
-      # LSP servers
-      gopls
-      nixd
-      pyright
-      lua-language-server
-
-      # Formatters / linters
-      gofumpt
-      gotools # goimports
-      golangci-lint
-      ruff
-      stylua
-      alejandra
-
-      # Telescope deps
-      ripgrep
-      fd
-    ];
+    settings.vim = {
+      viAlias = true;
+      vimAlias = true;
+    };
   };
 }
