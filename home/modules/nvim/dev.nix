@@ -14,6 +14,17 @@
   noLspOption = ["make"];
   highlightOnly = lib.subtractLists (sets.dev ++ noLspOption) sets.editor;
 in {
+  # A dev-only language would get LSP options but stay disabled (enable comes
+  # from the Editor list), silently doing nothing.
+  assertions = [
+    {
+      assertion = lib.subtractLists sets.editor sets.dev == [];
+      message = "home/modules/nvim/language-sets.nix: every `dev` language must also be in `editor`; missing: ${
+        lib.concatStringsSep ", " (lib.subtractLists sets.editor sets.dev)
+      }";
+    }
+  ];
+
   programs.nvf.settings.vim = {
     lsp = {
       enable = true;

@@ -43,7 +43,7 @@ NixOS and home-manager configuration for personal systems.
 │   │   └── arcade.nix        # attract-mode, RetroArch, MAME, matchbox
 │   └── modules/              # Per-tool configurations
 │       ├── zsh/
-│       ├── vim/
+│       ├── nvim/
 │       ├── git/
 │       └── ...
 │

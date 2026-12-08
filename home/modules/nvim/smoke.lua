@@ -14,12 +14,28 @@ local function mapped(lhs, mode)
   return next(vim.fn.maparg(lhs, mode or "n", false, true)) ~= nil
 end
 
--- Silence "unused" warnings until later tasks use these helpers.
-local _ = { PROFILE, mapped }
+-- Report every leader key that is a strict prefix of another in `lhss`:
+-- Neovim would wait out timeoutlen on it, or one key silently shadows the other.
+local function check_no_prefix_shadow(lhss, label)
+  for _, a in ipairs(lhss) do
+    if a:sub(1, 1) == "," then
+      for _, b in ipairs(lhss) do
+        if b ~= a and b:sub(1, #a) == a then
+          check("no prefix shadow (" .. label .. ")", false, a .. " is a prefix of " .. b)
+        end
+      end
+    end
+  end
+end
+
+local function normal_lhss(buf)
+  local maps = buf and vim.api.nvim_buf_get_keymap(buf, "n") or vim.api.nvim_get_keymap("n")
+  return vim.tbl_map(function(m) return m.lhs end, maps)
+end
 
 check("running nvim >= 0.11", vim.fn.has("nvim-0.11") == 1)
 
--- Task 2: options
+-- Options
 check("leader is comma", vim.g.mapleader == ",", vim.g.mapleader)
 check("smart case search", vim.o.ignorecase and vim.o.smartcase)
 check("persistent undo", vim.o.undofile)
@@ -42,7 +58,7 @@ vim.bo.filetype = "make"
 check("make buffers use tabs", not vim.bo.expandtab)
 vim.cmd("bwipeout!")
 
--- Task 3: theme and plugins
+-- Theme and plugins
 check("colorscheme oxocarbon", vim.g.colors_name == "oxocarbon", vim.g.colors_name)
 check("dark background", vim.o.background == "dark", vim.o.background)
 for _, mod in ipairs({ "telescope", "nvim-tree", "gitsigns", "which-key", "flash", "nvim-surround",
@@ -55,7 +71,7 @@ check("unimpaired present", mapped("]q"))
 check("lastplace present", (pcall(require, "nvim-lastplace")))
 check("surround uses ys", mapped("ys"))
 
--- Task 4: keymaps
+-- Keymaps
 for _, lhs in ipairs({ ",h", ",v", "<C-J>", "<Tab>", "<S-Tab>", ",x", ",w", ",z", ",q", ",c", "YY", "XX", ",p",
                        ",<Space>", ",sh", ",.", ",j", ",k", "s", "<F2>", "<F3>", ",ff", ",fg", ",fb", ",fc",
                        ",gs", ",gb", ",tdq", "ga" }) do
@@ -67,22 +83,17 @@ for _, lhs in ipairs({ ",e", ",b", ",f", ",y", ",af", ",t", ",tg", ",hs" }) do
   check("not mapped: " .. lhs, not mapped(lhs))
 end
 
--- No leader mapping may be a strict prefix of another (Review Focus #1).
-local lhss = {}
-for _, m in ipairs(vim.api.nvim_get_keymap("n")) do
-  table.insert(lhss, m.lhs)
-end
-for _, a in ipairs(lhss) do
-  if a:sub(1, 1) == "," then
-    for _, b in ipairs(lhss) do
-      if b ~= a and b:sub(1, #a) == a then
-        check("no prefix shadow", false, a .. " is a prefix of " .. b)
-      end
-    end
-  end
-end
+-- Flash keeps nvf's defaults (ADR-0029): besides s, it deliberately takes normal S
+-- (treesitter select; replaces built-in substitute-line), visual/op-pending R and
+-- op-pending r.
+check("flash on normal S", mapped("S"))
+check("flash on visual R", mapped("R", "x"))
+check("flash on op-pending r", mapped("r", "o"))
+check("flash on op-pending R", mapped("R", "o"))
 
--- Task 5: Editor languages (treesitter parsers present for every profile)
+check_no_prefix_shadow(normal_lhss(), "global")
+
+-- Editor languages (treesitter parsers present for every profile)
 for _, lang in ipairs({ "nix", "bash", "yaml", "toml", "json", "markdown", "lua", "go", "python", "rust",
                         "c", "cpp", "c_sharp", "sql", "html", "css", "typescript", "tsx", "make",
                         "dockerfile", "just", "latex", "typst", "fortran" }) do
@@ -94,7 +105,7 @@ vim.bo.filetype = "nix"
 check("treesitter highlighting active for nix", vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)
 vim.cmd("bwipeout!")
 
--- Task 6: dev layer (Review Focus #3, #5)
+-- dev layer: LSP servers and formatters; Editor-only users get none
 local dev_servers = { "gopls", "nixd", "pyright", "lua-language-server", "rust-analyzer", "clangd",
                       "bash-language-server", "texlab", "tinymist", "fortls" }
 local highlight_only_servers = { "csharp_ls", "typescript-language-server", "yaml-language-server", "marksman",
@@ -111,8 +122,17 @@ if PROFILE == "dev" then
   -- Format must work even when no LSP attaches (e.g. gopls can't find `go`).
   local fmt = vim.fn.maparg(",lf", "n", false, true)
   check("global format key ,lf", next(fmt) ~= nil and fmt.buffer == 0)
-  -- nvf's ,l* LSP keys are buffer-local on LspAttach, so headless can't see them;
-  -- Task 9 Step 3 checks ,lf by hand.
+
+  -- nvf's ,l* LSP keys are buffer-local on LspAttach: open a real Nix file, wait
+  -- for nixd, and scan global + buffer-local keys together.
+  vim.cmd("edit " .. vim.fn.fnameescape(vim.fn.getcwd() .. "/home/modules/nvim/dev.nix"))
+  local attached = vim.wait(20000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end, 200)
+  check("nixd attaches to a .nix file", attached)
+  if attached then
+    check("buffer-local LSP key ,la", next(vim.fn.maparg(",la", "n", false, true)) ~= nil)
+    check_no_prefix_shadow(vim.list_extend(normal_lhss(), normal_lhss(0)), "global + LSP buffer")
+  end
+  vim.cmd("bwipeout!")
 
   local has_conform, conform = pcall(require, "conform")
   check("conform loads", has_conform)
@@ -131,12 +151,13 @@ else
   for _, s in ipairs(dev_servers) do
     check("LSP disabled for Editor-only user: " .. s, not vim.lsp.is_enabled(s))
   end
+  check("no formatter plugin for Editor-only user", not pcall(require, "conform"))
 end
 for _, s in ipairs(highlight_only_servers) do
   check("highlight-only, no LSP: " .. s, not vim.lsp.is_enabled(s))
 end
 
--- ── report (later tasks insert checks above this line)
+-- ── report
 if #failures > 0 then
   io.stderr:write(table.concat(failures, "\n") .. "\n")
   vim.cmd("cquit 1")
