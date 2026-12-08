@@ -7,6 +7,7 @@
     inputs.nvf.homeModules.default
     ./options.nix
     ./plugins.nix
+    ./keymaps.nix
   ];
 
   programs.nvf = {

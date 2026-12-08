@@ -55,6 +55,33 @@ check("unimpaired present", mapped("]q"))
 check("lastplace present", (pcall(require, "nvim-lastplace")))
 check("surround uses ys", mapped("ys"))
 
+-- Task 4: keymaps
+for _, lhs in ipairs({ ",h", ",v", "<C-J>", "<Tab>", "<S-Tab>", ",x", ",w", ",z", ",q", ",c", "YY", "XX", ",p",
+                       ",<Space>", ",sh", ",.", ",j", ",k", "s", "<F2>", "<F3>", ",ff", ",fg", ",fb", ",fc",
+                       ",gs", ",gb", ",tdq", "ga" }) do
+  check("mapped: " .. lhs, mapped(lhs))
+end
+check("mapped: visual J", mapped("J", "x"))
+check("mapped: visual ga", mapped("ga", "x"))
+for _, lhs in ipairs({ ",e", ",b", ",f", ",y", ",af", ",t", ",tg", ",hs" }) do
+  check("not mapped: " .. lhs, not mapped(lhs))
+end
+
+-- No leader mapping may be a strict prefix of another (Review Focus #1).
+local lhss = {}
+for _, m in ipairs(vim.api.nvim_get_keymap("n")) do
+  table.insert(lhss, m.lhs)
+end
+for _, a in ipairs(lhss) do
+  if a:sub(1, 1) == "," then
+    for _, b in ipairs(lhss) do
+      if b ~= a and b:sub(1, #a) == a then
+        check("no prefix shadow", false, a .. " is a prefix of " .. b)
+      end
+    end
+  end
+end
+
 -- ── report (later tasks insert checks above this line)
 if #failures > 0 then
   io.stderr:write(table.concat(failures, "\n") .. "\n")
