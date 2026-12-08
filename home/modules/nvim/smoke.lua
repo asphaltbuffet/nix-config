@@ -108,6 +108,9 @@ if PROFILE == "dev" then
   local hints = (((gopls.settings or {}).gopls or {}).hints or {})
   check("gopls parameterNames hints", hints.parameterNames == true)
   check("inlay hints toggle ,li", mapped(",li"))
+  -- Format must work even when no LSP attaches (e.g. gopls can't find `go`).
+  local fmt = vim.fn.maparg(",lf", "n", false, true)
+  check("global format key ,lf", next(fmt) ~= nil and fmt.buffer == 0)
   -- nvf's ,l* LSP keys are buffer-local on LspAttach, so headless can't see them;
   -- Task 9 Step 3 checks ,lf by hand.
 

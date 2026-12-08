@@ -110,6 +110,15 @@ in {
         action = "function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end";
         desc = "Toggle inlay hints";
       }
+      # Global fallback for nvf's buffer-local ,lf (set only on LspAttach), so
+      # formatting still works when a server fails to start.
+      {
+        mode = "n";
+        key = "<leader>lf";
+        lua = true;
+        action = "function() require('conform').format({ lsp_format = 'fallback' }) end";
+        desc = "Format buffer";
+      }
       {
         mode = "n";
         key = "<F4>";
