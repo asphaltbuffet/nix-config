@@ -42,6 +42,19 @@ vim.bo.filetype = "make"
 check("make buffers use tabs", not vim.bo.expandtab)
 vim.cmd("bwipeout!")
 
+-- Task 3: theme and plugins
+check("colorscheme oxocarbon", vim.g.colors_name == "oxocarbon", vim.g.colors_name)
+check("dark background", vim.o.background == "dark", vim.o.background)
+for _, mod in ipairs({ "telescope", "nvim-tree", "gitsigns", "which-key", "flash", "nvim-surround",
+                       "nvim-autopairs", "Comment", "lualine", "ibl", "todo-comments", "cmp", "luasnip" }) do
+  check("plugin loads: " .. mod, (pcall(require, mod)))
+end
+check("telescope fzf extension", (pcall(function() require("telescope").extensions.fzf.native_fzf_sorter() end)))
+check("easy-align present", vim.fn.exists(":EasyAlign") == 2)
+check("unimpaired present", mapped("]q"))
+check("lastplace present", (pcall(require, "nvim-lastplace")))
+check("surround uses ys", mapped("ys"))
+
 -- ── report (later tasks insert checks above this line)
 if #failures > 0 then
   io.stderr:write(table.concat(failures, "\n") .. "\n")

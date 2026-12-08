@@ -1,92 +1,133 @@
-{pkgs, ...}: let
-  plugins = pkgs.vimPlugins;
+# home/modules/nvim/plugins.nix
+# Theme, UI and editing plugins of the Editor, configured through nvf options.
+# Plugins nvf has no module for are added through extraPlugins.
+{
+  lib,
+  pkgs,
+  ...
+}: let
+  inherit (lib.generators) mkLuaInline;
 in {
-  programs.neovim.plugins = [
-    # -- Treesitter --
-    {
-      plugin = plugins.nvim-treesitter.withAllGrammars;
-      type = "lua";
-      config = builtins.readFile ./plugins/treesitter.lua;
-    }
+  programs.nvf.settings.vim = {
+    theme = {
+      enable = true;
+      name = "oxocarbon";
+      style = "dark";
+    };
 
-    # -- LSP --
-    {
-      plugin = plugins.nvim-lspconfig;
-      type = "lua";
-      config = builtins.readFile ./plugins/lsp.lua;
-    }
-    {plugin = plugins.fidget-nvim;}
+    statusline.lualine = {
+      enable = true;
+      setupOpts = {
+        options = {
+          section_separators = "";
+          component_separators = "|";
+        };
+        sections = {
+          lualine_a = ["mode"];
+          lualine_b = ["branch" "diff" "diagnostics"];
+          lualine_c = [
+            {
+              "__unkeyed-1" = "filename";
+              path = 1;
+            }
+          ];
+          lualine_x = ["filetype"];
+          lualine_y = ["progress"];
+          lualine_z = ["location"];
+        };
+      };
+    };
 
-    # -- Formatting --
-    {
-      plugin = plugins.conform-nvim;
-      type = "lua";
-      config = ''
-        require("conform").setup({
-          formatters_by_ft = {
-            go = { "goimports", "gofumpt", "golangci_lint" },
-            lua = { "stylua" },
-            nix = { "alejandra" },
-            python = { "ruff_organize_imports", "ruff_format" },
-          },
-        })
-      '';
-    }
+    visuals = {
+      nvim-web-devicons.enable = true;
+      indent-blankline = {
+        enable = true;
+        setupOpts = {
+          indent.char = "┆";
+          scope.enabled = true;
+        };
+      };
+    };
 
-    # -- Completion --
-    {
-      plugin = plugins.nvim-cmp;
-      type = "lua";
-      config = builtins.readFile ./plugins/cmp.lua;
-    }
-    {plugin = plugins.cmp-nvim-lsp;}
-    {plugin = plugins.cmp-buffer;}
-    {plugin = plugins.cmp-path;}
-    {plugin = plugins.cmp_luasnip;}
-    {plugin = plugins.luasnip;}
-    {plugin = plugins.friendly-snippets;}
+    notes.todo-comments.enable = true;
+    binds.whichKey.enable = true;
+    comments.comment-nvim.enable = true;
+    autopairs.nvim-autopairs.enable = true;
 
-    # -- Fuzzy finder --
-    {
-      plugin = plugins.telescope-nvim;
-      type = "lua";
-      config = builtins.readFile ./plugins/telescope.lua;
-    }
-    {plugin = plugins.telescope-fzf-native-nvim;}
-    {plugin = plugins.plenary-nvim;}
+    utility = {
+      motion.flash-nvim.enable = true;
+      surround = {
+        enable = true;
+        # nvim-surround's own ys/ds/cs, not nvf's vendored set.
+        useVendoredKeybindings = false;
+      };
+    };
 
-    # -- UI --
-    {
-      plugin = plugins.nightfox-nvim;
-      type = "lua";
-      config = builtins.readFile ./plugins/ui.lua;
-    }
-    {plugin = plugins.lualine-nvim;}
-    {plugin = plugins.indent-blankline-nvim;}
-    {plugin = plugins.nvim-web-devicons;}
-    {plugin = plugins.todo-comments-nvim;}
+    telescope = {
+      enable = true;
+      setupOpts.defaults = {
+        layout_strategy = "horizontal";
+        layout_config = {
+          horizontal = {
+            prompt_position = "bottom";
+            preview_width = 0.6;
+          };
+          height = 0.4;
+        };
+        mappings.i = {
+          "<C-t>" = mkLuaInline "require('telescope.actions').select_tab";
+          "<C-x>" = mkLuaInline "require('telescope.actions').select_horizontal";
+          "<C-v>" = mkLuaInline "require('telescope.actions').select_vertical";
+        };
+      };
+      extensions = [
+        {
+          name = "fzf";
+          packages = [pkgs.vimPlugins.telescope-fzf-native-nvim];
+          setup.fzf.fuzzy = true;
+        }
+      ];
+    };
 
-    # -- Editor enhancements --
-    {
-      plugin = plugins.which-key-nvim;
-      type = "lua";
-      config = builtins.readFile ./plugins/editor.lua;
-    }
-    {plugin = plugins.comment-nvim;}
-    {plugin = plugins.nvim-surround;}
-    {plugin = plugins.nvim-autopairs;}
-    {plugin = plugins.flash-nvim;}
-    {plugin = plugins.vim-easy-align;}
-    {plugin = plugins.vim-unimpaired;}
-    {plugin = plugins.vim-repeat;}
+    filetree.nvimTree = {
+      enable = true;
+      setupOpts = {
+        view.width = 50;
+        filters = {
+          dotfiles = false;
+          git_ignored = true;
+        };
+        renderer.icons.show = {
+          git = true;
+          file = true;
+          folder = true;
+          folder_arrow = true;
+        };
+      };
+    };
 
-    # -- Navigation & git --
-    {
-      plugin = plugins.nvim-tree-lua;
-      type = "lua";
-      config = builtins.readFile ./plugins/navigation.lua;
-    }
-    {plugin = plugins.gitsigns-nvim;}
-    {plugin = plugins.nvim-lastplace;}
-  ];
+    git.gitsigns = {
+      enable = true;
+      setupOpts.signs = {
+        add.text = "+";
+        change.text = "~";
+        delete.text = "_";
+        topdelete.text = "‾";
+        changedelete.text = "~";
+      };
+    };
+
+    autocomplete.nvim-cmp.enable = true;
+    snippets.luasnip.enable = true; # friendly-snippets is nvf's default provider
+
+    extraPlugins = {
+      vim-easy-align.package = pkgs.vimPlugins.vim-easy-align;
+      vim-unimpaired.package = pkgs.vimPlugins.vim-unimpaired;
+      vim-repeat.package = pkgs.vimPlugins.vim-repeat;
+      nvim-lastplace = {
+        package = pkgs.vimPlugins.nvim-lastplace;
+        setup = "require('nvim-lastplace').setup({})";
+      };
+    };
+  };
 }
