@@ -92,7 +92,7 @@ in {
     };
 
     atuin-server = {
-      image = "ghcr.io/atuinsh/atuin:18.26.0@sha256:0128a6ea36b3d21d10f0fa4c831b57520461d03565ed7eab8a9558bb67877e0f";
+      image = "ghcr.io/atuinsh/atuin:18.27.0@sha256:0650b2bc8706699b6c4f463b33150079e71aca8b298ab87837b74daf875de69d";
       # The image's entrypoint is atuin-server with no Cmd; without a
       # subcommand clap exits 2 and the unit restarts forever.
       cmd = ["start"];
