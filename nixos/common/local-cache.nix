@@ -28,6 +28,9 @@
     "https://cache.nixos.org" = "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=";
     "https://nix-config-grue.cachix.org" = "nix-config-grue.cachix.org-1:9VBdph98gMqkzdSO5mCh3ReESB3IbvyQ08jzT1fB1Q8=";
     "https://asphaltbuffet.cachix.org" = "asphaltbuffet.cachix.org-1:X7blz7HiaFpaq9Om6pYaKHWAaq7jAbjdQdareQQpJmU=";
+    # Some flake-input sources in nix-config-grue carry only nix-community's
+    # signature (substituted from there before being pushed), so trust it too.
+    "https://nix-community.cachix.org" = "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=";
   };
   # cache.nixos.org is already in Nix's default substituters and trusted keys.
   extraUpstreams = removeAttrs upstreams ["https://cache.nixos.org"];
