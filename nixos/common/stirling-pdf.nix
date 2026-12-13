@@ -20,7 +20,7 @@ in {
   };
 
   virtualisation.oci-containers.containers.stirling-pdf = {
-    image = "stirlingtools/stirling-pdf:3.5.0@sha256:f5a38801f2dd551c26d0089ee3ea48d86a565e3adb414cb31e974bc9562cb48a";
+    image = "stirlingtools/stirling-pdf:3.6.0@sha256:e24e3c603598dd45ca54a50d6e82a8cafb211e7bd3bc1e4530e404d4d8f8d6b1";
     environment.SECURITY_ENABLELOGIN = "false";
     # Shares the sidecar's namespace (the module adds --network and dependsOn):
     # 127.0.0.1:8080 here is where Serve proxies. No ports are published on the
