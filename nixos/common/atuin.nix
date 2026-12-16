@@ -67,7 +67,7 @@ in {
 
   virtualisation.oci-containers.containers = {
     atuin-postgres = {
-      image = "postgres:17.12-alpine@sha256:f2febad71654f3a3a0585a140ec675e31956eb6503418d72f81e5b9a59350ef8";
+      image = "postgres:17.12-alpine@sha256:92cf783251e15ab4849b717fed7a9ee04a1044e324113c2af1464316750855fd";
       environmentFiles = [config.age.secrets.atuin-db-env.path];
       environment = {
         POSTGRES_USER = "atuin";
