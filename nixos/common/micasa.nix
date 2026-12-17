@@ -93,7 +93,7 @@ in {
   virtualisation.oci-containers = {
     containers = {
       micasa-postgres = {
-        image = "postgres:17.12-alpine@sha256:92cf783251e15ab4849b717fed7a9ee04a1044e324113c2af1464316750855fd";
+        image = "postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428";
         environmentFiles = [config.age.secrets.micasa-db-env.path];
         environment = {
           POSTGRES_USER = "micasa";
