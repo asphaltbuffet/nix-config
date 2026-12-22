@@ -11,7 +11,7 @@
   callPackage,
   binName ? "claude",
 }: let
-  version = "2.1.353";
+  version = "2.1.355";
 
   platformMap = {
     "aarch64-darwin" = "darwin-arm64";
@@ -25,10 +25,10 @@
       or (throw "claude-code: unsupported platform ${stdenv.hostPlatform.system}");
 
   nativeHashes = {
-    "darwin-arm64" = "1rax28mvw7gdy4kazv0kw5fwhwp5mz3zz97463q4i865vdfrddf4";
-    "darwin-x64" = "1xx8rwg6rfx1f79av8pwfvris0s4ry9vaxwsszf3ppnj2nkzk11m";
-    "linux-x64" = "16gkip0f8x1pm72f8kq0ij6dx4fisqf2dz1bnr5fhqlkyr0vz2vc";
-    "linux-arm64" = "0p5pnppvrz3qyw8z5b94za5khr0ph1zn3sj6b4bay9f3dw1m38y0";
+    "darwin-arm64" = "0ls8wq78ddpbhmgcylh2b26vqyaq9gkfylfhkaj5yq9xi16gqhk2";
+    "darwin-x64" = "1jby6kbkh12fyjgn0kqbd4h5b5vj1nnri3pjrhd43isnbnqyi6gy";
+    "linux-x64" = "1clfwhqh631fgvzcx3v7544pja2vkysakbam3xqcrfmxvn6m7ibl";
+    "linux-arm64" = "0iwr9m5r5grm92ibgqcsb8nsjw0nhbpkhvb8zivj9zhsps1ff8li";
   };
 
   nativeBinary = fetchurl {
